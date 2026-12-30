@@ -17,7 +17,15 @@ src/
     ui/                  # Logo, Button
     illustrations/       # Original scientific SVGs
   lib/
-    physics/             # Pure deterministic math modules (no UI imports)
+    physics/             # Pure deterministic physics engine (no UI imports)
+      constants.ts       # Gravity presets, defaults, MVP bounds
+      types.ts           # Readonly SI-unit data structures
+      validation.ts      # Runtime parameter & sample-count validation
+      projectile.ts      # Analytical summary & state calculations
+      trajectory.ts      # Deterministic index-based trajectory sampling
+      index.ts           # Public barrel export
+    visualization/
+      coordinates.ts     # Pure true-scale world↔screen mapper & nice ticks
     utils.ts             # Shared class name helper (cn)
   config/
     experiments.ts       # Experiment catalog metadata

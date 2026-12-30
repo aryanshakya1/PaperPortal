@@ -34,3 +34,13 @@
 - **Context:** External font fetches can fail in restricted or offline build environments.
 - **Decision:** Define `--font-display`, `--font-sans`, and `--font-mono` with high-quality system fallback stacks and avoid fragile hard dependencies on remote font downloads.
 - **Consequence:** Reliable production builds in any network environment while rendering cleanly in modern browsers.
+
+## 8. Layer Separation: Computation, Visualization, UI, and AI
+- **Context:** As PaperPortal grows from a homepage preview into a full lab with AI recognition and tutoring, formulas must never drift between views.
+- **Decision:** Strictly separate pure SI physics computation (`src/lib/physics/`), framework-agnostic coordinate scaling (`src/lib/visualization/`), React UI rendering (`src/components/`), and future server-side AI interpretation (`src/app/api/`).
+- **Consequence:** Every simulation view, graph, comparison, and export shares one tested source of truth, verified via Vitest in Node without DOM dependencies.
+
+## 9. True-Scale (1:1) Coordinate Mapping
+- **Context:** Independent horizontal/vertical scaling distorts launch angles visually, and inflated axis floors squash low-velocity trajectories.
+- **Decision:** Use a single shared `pixelsPerMetre` scale factor with proportional headroom and nice tick steps (`1, 2, 2.5, 5, 10 × 10^n`).
+- **Consequence:** A 45° launch renders at a true 45° tangent, and small trajectories (e.g., 5 m/s) remain legible with decimal ticks.

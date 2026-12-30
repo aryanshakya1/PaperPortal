@@ -4,20 +4,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import {
-  PROJECTILE_DEFAULTS,
-  PROJECTILE_LIMITS,
-  calculateProjectileMetrics,
+  DEFAULT_PROJECTILE_PARAMETERS,
+  PREVIEW_CONTROL_LIMITS,
+  calculateProjectileState,
+  calculateProjectileSummary,
   degreesToRadians,
-  getNiceAxisMax,
-  getProjectilePositionAtTime,
-  sampleTrajectory,
-} from "@/lib/physics/projectile-preview";
+  sampleProjectileTrajectory,
+  type ProjectileParameters,
+} from "@/lib/physics";
+import {
+  calculateProjectileViewport,
+  computeNiceTicks,
+  formatTickValue,
+  worldToScreen,
+} from "@/lib/visualization/coordinates";
 
 const SVG_WIDTH = 560;
 const SVG_HEIGHT = 290;
-const MARGIN = { top: 28, right: 26, bottom: 38, left: 46 };
-const PLOT_W = SVG_WIDTH - MARGIN.left - MARGIN.right;
-const PLOT_H = SVG_HEIGHT - MARGIN.top - MARGIN.bottom;
+const VIEWPORT_PADDING = { top: 32, right: 28, bottom: 42, left: 50 } as const;
 
 type SimStatus = "ready" | "running" | "landed";
 
@@ -27,24 +31,53 @@ function prefersReducedMotion(): boolean {
 }
 
 export function ProjectilePreview() {
-  const [angleDeg, setAngleDeg] = useState<number>(PROJECTILE_DEFAULTS.angleDeg);
-  const [velocity, setVelocity] = useState<number>(PROJECTILE_DEFAULTS.velocity);
+  const [angleDeg, setAngleDeg] = useState<number>(DEFAULT_PROJECTILE_PARAMETERS.launchAngle);
+  const [velocity, setVelocity] = useState<number>(DEFAULT_PROJECTILE_PARAMETERS.initialVelocity);
   const [elapsedTime, setElapsedTime] = useState<number>(0);
   const [status, setStatus] = useState<SimStatus>("ready");
 
   const rafRef = useRef<number | null>(null);
   const startTimeRef = useRef<number | null>(null);
+  const mountedRef = useRef<boolean>(true);
 
-  const params = useMemo(
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      startTimeRef.current = null;
+    };
+  }, []);
+
+  const parameters = useMemo<ProjectileParameters>(
     () => ({
-      velocity,
-      angleDeg,
-      gravity: PROJECTILE_DEFAULTS.gravity,
+      initialVelocity: velocity,
+      launchAngle: angleDeg,
+      initialHeight: DEFAULT_PROJECTILE_PARAMETERS.initialHeight,
+      gravity: DEFAULT_PROJECTILE_PARAMETERS.gravity,
+      mass: DEFAULT_PROJECTILE_PARAMETERS.mass,
     }),
     [velocity, angleDeg]
   );
 
-  const metrics = useMemo(() => calculateProjectileMetrics(params), [params]);
+  const summary = useMemo(() => calculateProjectileSummary(parameters), [parameters]);
+
+  const viewport = useMemo(
+    () =>
+      calculateProjectileViewport(parameters, summary, {
+        width: SVG_WIDTH,
+        height: SVG_HEIGHT,
+        padding: VIEWPORT_PADDING,
+        headroomRatio: 0.14,
+      }),
+    [parameters, summary]
+  );
+
+  const xTickData = useMemo(() => computeNiceTicks(viewport.worldMaxX, 6), [viewport.worldMaxX]);
+  const yTickData = useMemo(() => computeNiceTicks(viewport.worldMaxY, 5), [viewport.worldMaxY]);
 
   const stopAnimation = useCallback(() => {
     if (rafRef.current !== null) {
@@ -54,30 +87,28 @@ export function ProjectilePreview() {
     startTimeRef.current = null;
   }, []);
 
-  useEffect(() => {
-    return () => stopAnimation();
-  }, [stopAnimation]);
-
   const handleLaunch = useCallback(() => {
     stopAnimation();
 
     if (prefersReducedMotion()) {
-      setElapsedTime(metrics.flightTime);
+      setElapsedTime(summary.timeOfFlight);
       setStatus("landed");
       return;
     }
 
     setElapsedTime(0);
     setStatus("running");
-    const flightDurationMs = Math.max(metrics.flightTime * 1000, 1);
+    const flightDurationMs = Math.max(summary.timeOfFlight * 1000, 1);
 
     const step = (timestamp: number) => {
+      if (!mountedRef.current) return;
+
       if (startTimeRef.current === null) {
         startTimeRef.current = timestamp;
       }
 
       const elapsedMs = timestamp - startTimeRef.current;
-      const nextTime = Math.min(elapsedMs / 1000, metrics.flightTime);
+      const nextTime = Math.min(elapsedMs / 1000, summary.timeOfFlight);
       setElapsedTime(nextTime);
 
       if (elapsedMs >= flightDurationMs) {
@@ -91,7 +122,7 @@ export function ProjectilePreview() {
     };
 
     rafRef.current = requestAnimationFrame(step);
-  }, [metrics.flightTime, stopAnimation]);
+  }, [summary.timeOfFlight, stopAnimation]);
 
   const handleReset = useCallback(() => {
     stopAnimation();
@@ -113,69 +144,65 @@ export function ProjectilePreview() {
     setStatus("ready");
   };
 
-  // Auto-fit clean coordinate bounds with generous headroom
-  const xAxisMax = useMemo(
-    () => Math.max(getNiceAxisMax(metrics.range * 1.1), 4),
-    [metrics.range]
-  );
-  const yAxisMax = useMemo(
-    () => Math.max(getNiceAxisMax(metrics.maxHeight * 1.24), 1),
-    [metrics.maxHeight]
-  );
-
-  const toSvgX = useCallback(
-    (x: number) => MARGIN.left + (x / xAxisMax) * PLOT_W,
-    [xAxisMax]
-  );
-  const toSvgY = useCallback(
-    (y: number) => MARGIN.top + PLOT_H - (y / yAxisMax) * PLOT_H,
-    [yAxisMax]
-  );
-
   const predictedPath = useMemo(() => {
-    const pts = sampleTrajectory(params, 72);
-    return pts
-      .map((p, idx) => `${idx === 0 ? "M" : "L"} ${toSvgX(p.x).toFixed(2)} ${toSvgY(p.y).toFixed(2)}`)
+    const samples = sampleProjectileTrajectory(parameters, 96);
+    return samples
+      .map((state, idx) => {
+        const pt = worldToScreen(state.position, viewport);
+        return `${idx === 0 ? "M" : "L"} ${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`;
+      })
       .join(" ");
-  }, [params, toSvgX, toSvgY]);
+  }, [parameters, viewport]);
 
   const trailPath = useMemo(() => {
     if (elapsedTime <= 0.001) return "";
-    const pts = sampleTrajectory(params, 56, elapsedTime);
-    return pts
-      .map((p, idx) => `${idx === 0 ? "M" : "L"} ${toSvgX(p.x).toFixed(2)} ${toSvgY(p.y).toFixed(2)}`)
+    const samples = sampleProjectileTrajectory(parameters, 64, { maxTime: elapsedTime });
+    return samples
+      .map((state, idx) => {
+        const pt = worldToScreen(state.position, viewport);
+        return `${idx === 0 ? "M" : "L"} ${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`;
+      })
       .join(" ");
-  }, [params, elapsedTime, toSvgX, toSvgY]);
+  }, [parameters, elapsedTime, viewport]);
 
-  const currentPos = useMemo(
-    () => getProjectilePositionAtTime(params, elapsedTime),
-    [params, elapsedTime]
+  const currentState = useMemo(
+    () => calculateProjectileState(parameters, elapsedTime),
+    [parameters, elapsedTime]
   );
 
-  const projSvgX = toSvgX(currentPos.x);
-  const projSvgY = toSvgY(currentPos.y);
-  const originX = toSvgX(0);
-  const originY = toSvgY(0);
-  const landingSvgX = toSvgX(metrics.range);
-  const apexSvgX = toSvgX(metrics.range / 2);
-  const apexSvgY = toSvgY(metrics.maxHeight);
+  const originPt = worldToScreen({ x: 0, y: 0 }, viewport);
+  const landingPt = worldToScreen({ x: summary.horizontalRange, y: 0 }, viewport);
+  const apexPt = worldToScreen(summary.apex, viewport);
+  const projPt = worldToScreen(currentState.position, viewport);
 
-  // Angle arc geometry around origin in SVG coordinates
+  // True-scale angle arc & velocity direction vector around origin
   const rad = degreesToRadians(angleDeg);
-  const arcRadius = 38;
-  const arcEndX = originX + Math.cos(rad) * arcRadius;
-  const arcEndY = originY - Math.sin(rad) * arcRadius;
+  const arcRadius = Math.min(34, Math.max(22, (landingPt.x - originPt.x) * 0.24));
+  const arcEndX = originPt.x + Math.cos(rad) * arcRadius;
+  const arcEndY = originPt.y - Math.sin(rad) * arcRadius;
 
-  // Initial velocity indicator vector in SVG space
-  const vectorLen = 30 + ((velocity - PROJECTILE_LIMITS.minVelocity) / (PROJECTILE_LIMITS.maxVelocity - PROJECTILE_LIMITS.minVelocity)) * 34;
-  const vecEndX = originX + Math.cos(rad) * vectorLen;
-  const vecEndY = originY - Math.sin(rad) * vectorLen;
+  const angleLabelRadius = arcRadius + 16;
+  const angleLabelX = originPt.x + Math.cos(rad / 2) * angleLabelRadius;
+  const angleLabelY = Math.min(originPt.y - 6, originPt.y - Math.sin(rad / 2) * angleLabelRadius);
 
-  const xTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * xAxisMax);
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * yAxisMax);
+  const vectorLen =
+    28 +
+    ((velocity - PREVIEW_CONTROL_LIMITS.minVelocity) /
+      (PREVIEW_CONTROL_LIMITS.maxVelocity - PREVIEW_CONTROL_LIMITS.minVelocity)) *
+      30;
+  const vecEndX = originPt.x + Math.cos(rad) * vectorLen;
+  const vecEndY = originPt.y - Math.sin(rad) * vectorLen;
 
-  const formatTick = (val: number) =>
-    Number.isInteger(val) ? val.toString() : val.toFixed(1);
+  // Ensure the apex label clears both the top plot border and the launch angle label.
+  const apexLabelX = Math.max(
+    VIEWPORT_PADDING.left + 38,
+    Math.min(SVG_WIDTH - VIEWPORT_PADDING.right - 38, apexPt.x)
+  );
+  const apexLabelY = Math.min(originPt.y - 26, Math.max(VIEWPORT_PADDING.top - 8, apexPt.y - 10));
+
+  const groundY = originPt.y;
+  const rightEdgeX = SVG_WIDTH - VIEWPORT_PADDING.right;
+  const topEdgeY = VIEWPORT_PADDING.top;
 
   return (
     <section
@@ -204,7 +231,7 @@ export function ProjectilePreview() {
           </span>
         </div>
         <span className="font-[family-name:var(--font-mono)] text-[11px] text-slate-400">
-          Auto-scaled · g = 9.81 m/s²
+          True scale 1:1 · g = {parameters.gravity.toFixed(2)} m/s²
         </span>
       </div>
 
@@ -214,31 +241,33 @@ export function ProjectilePreview() {
           viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
           className="block h-auto w-full select-none"
           role="img"
-          aria-label={`Projectile motion simulation with launch angle ${angleDeg} degrees, initial velocity ${velocity} metres per second, predicted range ${metrics.range.toFixed(2)} metres, and maximum height ${metrics.maxHeight.toFixed(2)} metres.`}
+          aria-label={`Projectile motion simulation at true scale with launch angle ${angleDeg} degrees, initial velocity ${velocity} metres per second, predicted range ${summary.horizontalRange.toFixed(2)} metres, and maximum height ${summary.maximumHeight.toFixed(2)} metres.`}
         >
           {/* Coordinate grid */}
           <g stroke="rgba(148, 163, 184, 0.13)" strokeWidth="1">
-            {yTicks.map((tick) => {
-              const y = toSvgY(tick);
+            {yTickData.ticks.map((tick) => {
+              const y = worldToScreen({ x: 0, y: tick }, viewport).y;
+              if (y < topEdgeY - 2) return null;
               return (
                 <line
                   key={`gy-${tick}`}
-                  x1={MARGIN.left}
+                  x1={VIEWPORT_PADDING.left}
                   y1={y}
-                  x2={SVG_WIDTH - MARGIN.right}
+                  x2={rightEdgeX}
                   y2={y}
                 />
               );
             })}
-            {xTicks.map((tick) => {
-              const x = toSvgX(tick);
+            {xTickData.ticks.map((tick) => {
+              const x = worldToScreen({ x: tick, y: 0 }, viewport).x;
+              if (x > rightEdgeX + 2) return null;
               return (
                 <line
                   key={`gx-${tick}`}
                   x1={x}
-                  y1={MARGIN.top}
+                  y1={topEdgeY}
                   x2={x}
-                  y2={originY}
+                  y2={groundY}
                 />
               );
             })}
@@ -247,45 +276,53 @@ export function ProjectilePreview() {
           {/* Axis ticks & labels */}
           <g
             fill="#94A3B8"
-            fontSize="10"
+            fontSize="11"
             fontFamily="var(--font-mono)"
             className="tabular-nums"
           >
-            {yTicks.map((tick) => (
-              <text
-                key={`ly-${tick}`}
-                x={MARGIN.left - 8}
-                y={toSvgY(tick) + 3.5}
-                textAnchor="end"
-              >
-                {formatTick(tick)}
-              </text>
-            ))}
-            {xTicks.map((tick) => (
-              <text
-                key={`lx-${tick}`}
-                x={toSvgX(tick)}
-                y={originY + 16}
-                textAnchor="middle"
-              >
-                {formatTick(tick)}
-              </text>
-            ))}
+            {yTickData.ticks.map((tick) => {
+              const y = worldToScreen({ x: 0, y: tick }, viewport).y;
+              if (y < topEdgeY - 2) return null;
+              return (
+                <text
+                  key={`ly-${tick}`}
+                  x={VIEWPORT_PADDING.left - 8}
+                  y={y + 4}
+                  textAnchor="end"
+                >
+                  {formatTickValue(tick, yTickData.step)}
+                </text>
+              );
+            })}
+            {xTickData.ticks.map((tick) => {
+              const x = worldToScreen({ x: tick, y: 0 }, viewport).x;
+              if (x > rightEdgeX + 2) return null;
+              return (
+                <text
+                  key={`lx-${tick}`}
+                  x={x}
+                  y={groundY + 18}
+                  textAnchor="middle"
+                >
+                  {formatTickValue(tick, xTickData.step)}
+                </text>
+              );
+            })}
             <text
-              x={SVG_WIDTH - MARGIN.right}
-              y={originY + 30}
+              x={rightEdgeX}
+              y={groundY + 34}
               textAnchor="end"
               fill="#64748B"
-              fontSize="10"
+              fontSize="11"
             >
               distance (m)
             </text>
             <text
-              x={MARGIN.left}
-              y={MARGIN.top - 11}
+              x={VIEWPORT_PADDING.left}
+              y={topEdgeY - 12}
               textAnchor="start"
               fill="#64748B"
-              fontSize="10"
+              fontSize="11"
             >
               height (m)
             </text>
@@ -293,34 +330,34 @@ export function ProjectilePreview() {
 
           {/* Ground baseline */}
           <line
-            x1={MARGIN.left}
-            y1={originY}
-            x2={SVG_WIDTH - MARGIN.right}
-            y2={originY}
+            x1={VIEWPORT_PADDING.left}
+            y1={groundY}
+            x2={rightEdgeX}
+            y2={groundY}
             stroke="#475569"
             strokeWidth="1.75"
           />
 
           {/* Apex vertical indicator */}
           <line
-            x1={apexSvgX}
-            y1={apexSvgY}
-            x2={apexSvgX}
-            y2={originY}
+            x1={apexPt.x}
+            y1={apexPt.y}
+            x2={apexPt.x}
+            y2={groundY}
             stroke="rgba(45, 212, 191, 0.35)"
             strokeWidth="1"
             strokeDasharray="3 4"
           />
-          <circle cx={apexSvgX} cy={apexSvgY} r="2.75" fill="#2DD4BF" />
+          <circle cx={apexPt.x} cy={apexPt.y} r="3" fill="#2DD4BF" />
           <text
-            x={apexSvgX}
-            y={Math.max(apexSvgY - 9, 14)}
+            x={apexLabelX}
+            y={apexLabelY}
             textAnchor="middle"
             fill="#5EEAD4"
-            fontSize="10"
+            fontSize="11"
             fontFamily="var(--font-mono)"
           >
-            H {metrics.maxHeight.toFixed(1)} m
+            H {summary.maximumHeight.toFixed(2)} m
           </text>
 
           {/* Dotted predicted trajectory */}
@@ -330,7 +367,7 @@ export function ProjectilePreview() {
             stroke="#38BDF8"
             strokeWidth="2"
             strokeDasharray="5 5"
-            strokeOpacity="0.65"
+            strokeOpacity="0.68"
           />
 
           {/* Solid active motion trail */}
@@ -346,34 +383,34 @@ export function ProjectilePreview() {
 
           {/* Launch angle arc & label */}
           <path
-            d={`M ${originX + arcRadius} ${originY} A ${arcRadius} ${arcRadius} 0 0 0 ${arcEndX} ${arcEndY}`}
+            d={`M ${originPt.x + arcRadius} ${originPt.y} A ${arcRadius} ${arcRadius} 0 0 0 ${arcEndX} ${arcEndY}`}
             fill="none"
-            stroke="rgba(45, 212, 191, 0.75)"
+            stroke="rgba(45, 212, 191, 0.8)"
             strokeWidth="1.5"
           />
           <text
-            x={originX + Math.cos(rad / 2) * (arcRadius + 15)}
-            y={originY - Math.sin(rad / 2) * (arcRadius + 11)}
+            x={angleLabelX}
+            y={angleLabelY}
             fill="#5EEAD4"
-            fontSize="10"
+            fontSize="11"
             fontFamily="var(--font-mono)"
             textAnchor="middle"
           >
             {angleDeg}°
           </text>
 
-          {/* Launch velocity direction arrow (shown at origin when ready) */}
+          {/* Launch velocity direction indicator */}
           {status === "ready" && (
             <g>
               <line
-                x1={originX}
-                y1={originY}
+                x1={originPt.x}
+                y1={originPt.y}
                 x2={vecEndX}
                 y2={vecEndY}
                 stroke="#F97316"
                 strokeWidth="2"
                 strokeLinecap="round"
-                strokeOpacity="0.9"
+                strokeOpacity="0.92"
               />
               <circle cx={vecEndX} cy={vecEndY} r="2.25" fill="#F97316" />
             </g>
@@ -381,8 +418,8 @@ export function ProjectilePreview() {
 
           {/* Landing marker */}
           <circle
-            cx={landingSvgX}
-            cy={originY}
+            cx={landingPt.x}
+            cy={groundY}
             r="3.5"
             fill="#0B1220"
             stroke="#38BDF8"
@@ -391,8 +428,8 @@ export function ProjectilePreview() {
 
           {/* Origin marker */}
           <circle
-            cx={originX}
-            cy={originY}
+            cx={originPt.x}
+            cy={originPt.y}
             r="3.5"
             fill="#94A3B8"
             stroke="#0B1220"
@@ -401,15 +438,15 @@ export function ProjectilePreview() {
 
           {/* Projectile */}
           <circle
-            cx={projSvgX}
-            cy={projSvgY}
+            cx={projPt.x}
+            cy={projPt.y}
             r="11"
             fill="#F97316"
             fillOpacity="0.22"
           />
           <circle
-            cx={projSvgX}
-            cy={projSvgY}
+            cx={projPt.x}
+            cy={projPt.y}
             r="5.5"
             fill="#F97316"
             stroke="#FFFFFF"
@@ -426,7 +463,7 @@ export function ProjectilePreview() {
             data-testid="metric-range"
             className="mt-0.5 font-[family-name:var(--font-mono)] text-sm font-semibold tabular-nums text-white sm:text-base"
           >
-            {metrics.range.toFixed(2)}{" "}
+            {summary.horizontalRange.toFixed(2)}{" "}
             <span className="text-xs font-normal text-slate-400">m</span>
           </div>
         </div>
@@ -436,7 +473,7 @@ export function ProjectilePreview() {
             data-testid="metric-height"
             className="mt-0.5 font-[family-name:var(--font-mono)] text-sm font-semibold tabular-nums text-white sm:text-base"
           >
-            {metrics.maxHeight.toFixed(2)}{" "}
+            {summary.maximumHeight.toFixed(2)}{" "}
             <span className="text-xs font-normal text-slate-400">m</span>
           </div>
         </div>
@@ -446,7 +483,7 @@ export function ProjectilePreview() {
             data-testid="metric-time"
             className="mt-0.5 font-[family-name:var(--font-mono)] text-sm font-semibold tabular-nums text-white sm:text-base"
           >
-            {metrics.flightTime.toFixed(2)}{" "}
+            {summary.timeOfFlight.toFixed(2)}{" "}
             <span className="text-xs font-normal text-slate-400">s</span>
           </div>
         </div>
@@ -473,9 +510,9 @@ export function ProjectilePreview() {
             <input
               id="preview-angle"
               type="range"
-              min={PROJECTILE_LIMITS.minAngleDeg}
-              max={PROJECTILE_LIMITS.maxAngleDeg}
-              step={PROJECTILE_LIMITS.stepAngleDeg}
+              min={PREVIEW_CONTROL_LIMITS.minAngle}
+              max={PREVIEW_CONTROL_LIMITS.maxAngle}
+              step={PREVIEW_CONTROL_LIMITS.stepAngle}
               value={angleDeg}
               onChange={(e) => handleAngleChange(Number(e.target.value))}
               className="lab-slider"
@@ -501,9 +538,9 @@ export function ProjectilePreview() {
             <input
               id="preview-velocity"
               type="range"
-              min={PROJECTILE_LIMITS.minVelocity}
-              max={PROJECTILE_LIMITS.maxVelocity}
-              step={PROJECTILE_LIMITS.stepVelocity}
+              min={PREVIEW_CONTROL_LIMITS.minVelocity}
+              max={PREVIEW_CONTROL_LIMITS.maxVelocity}
+              step={PREVIEW_CONTROL_LIMITS.stepVelocity}
               value={velocity}
               onChange={(e) => handleVelocityChange(Number(e.target.value))}
               className="lab-slider"

@@ -6,8 +6,9 @@ PaperPortal is an AI-powered interactive physics laboratory built for **Hackmas 
 
 ## Current Status
 
-**Phase 01 — Foundation, Design System, and Landing Page** is complete.
+**Phase 02 — Deterministic Physics Engine and Scientific Verification** is complete.
 - The landing page, scientific design system, custom PaperPortal logo/favicon, responsive navigation, experiment gallery, how-it-works overview, and an interactive **Projectile Motion preview** are implemented.
+- A shared, pure TypeScript projectile physics engine (`src/lib/physics/`), true-scale coordinate utilities (`src/lib/visualization/coordinates.ts`), and automated Vitest scientific unit tests (`tests/unit/`) now power the preview.
 - No backend, database, authentication, or Gemini API integration is active in this phase.
 - The application runs locally without any environment variables or API keys.
 
@@ -39,6 +40,8 @@ Open `http://localhost:3000` in your browser.
 | `npm run start` | Start the production server |
 | `npm run lint` | Run ESLint checks |
 | `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
+| `npm run test` | Run automated scientific unit tests (Vitest) |
+| `npm run test:watch` | Run Vitest in watch mode |
 
 ## Current Features (Phase 01)
 
