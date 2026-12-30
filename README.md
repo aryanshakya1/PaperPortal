@@ -6,10 +6,10 @@ PaperPortal is an AI-powered interactive physics laboratory built for **Hackmas 
 
 ## Current Status
 
-**Phase 03 — Interactive Physics Laboratory and Planetary Simulation** is complete.
-- Dedicated interactive laboratory route at `/lab/projectile` with Earth, Moon, Mars, Jupiter, and custom gravity environments, synchronized parameter sliders & editable numeric inputs, true-scale `ResizeObserver` SVG canvas, display settings, playback state machine (`Launch`, `Pause`, `Resume`, `Relaunch`, `Reset`, `Jump to apex`, `0.25×–4×` speed), timeline scrubbing, live telemetry, energy distribution, direct launch-vector aiming, and fullscreen presentation mode.
-- Homepage retains its interactive projectile preview and links directly into `/lab/projectile`.
-- No backend, database, authentication, or Gemini API integration is active in this phase.
+**Phase 04 — Intelligent Sketch Scanner and Local Image Processing** is complete.
+- Dedicated sketch scanner route at `/scan` supporting file upload, drag-and-drop, clipboard image paste (`Ctrl+V` / `Cmd+V`), explicit video-only browser camera capture with cleanup, rotation, free-aspect cropping, readability enhancement/grayscale, local JPEG optimization (max `1600 px`, `≤ 1.5 MB`), and three original handwritten sample diagrams (`public/samples/`).
+- Dedicated interactive laboratory route at `/lab/projectile` with Earth, Moon, Mars, Jupiter, and custom gravity environments, synchronized controls, true-scale SVG canvas, playback timeline, live telemetry, energy distribution, launch-vector aiming, and fullscreen mode.
+- All image preparation occurs locally on the user's device; Gemini multimodal recognition (Phase 05) is not yet implemented.
 
 ## Technology Stack
 

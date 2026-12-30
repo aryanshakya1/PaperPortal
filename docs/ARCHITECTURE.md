@@ -13,9 +13,14 @@ src/
     page.tsx             # Server-rendered homepage composition
     lab/projectile/
       page.tsx           # Interactive Projectile Motion Lab route
+    scan/
+      page.tsx           # Local Sketch Scanner route
   hooks/
+    useCamera.ts         # Explicit video-only camera lifecycle & cleanup
+    useImageProcessor.ts # Local ImageBitmap decode & JPEG preparation hook
     useSimulationClock.ts # Timestamp-based rAF clock with visibility auto-pause
   components/
+    scanner/             # ScannerClient, UploadDropzone, CameraCapture, ImageEditor, ImageCropper, PreparedImageSummary, ScannerTips, SampleSketches, ScannerHeader
     lab/                 # LabHeader, ParameterPanel, EnvironmentSelector, ProjectileCanvas, PlaybackBar, TelemetryBar, EnergyDistribution, ModelAssumptionsModal, ProjectileLabClient
       environments/      # Deterministic procedural planetary SVG backgrounds
     layout/              # Header, Footer
