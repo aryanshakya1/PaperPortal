@@ -11,7 +11,13 @@ src/
     icon.svg             # Custom SVG favicon
     layout.tsx           # Root layout, fonts, metadata
     page.tsx             # Server-rendered homepage composition
+    lab/projectile/
+      page.tsx           # Interactive Projectile Motion Lab route
+  hooks/
+    useSimulationClock.ts # Timestamp-based rAF clock with visibility auto-pause
   components/
+    lab/                 # LabHeader, ParameterPanel, EnvironmentSelector, ProjectileCanvas, PlaybackBar, TelemetryBar, EnergyDistribution, ModelAssumptionsModal, ProjectileLabClient
+      environments/      # Deterministic procedural planetary SVG backgrounds
     layout/              # Header, Footer
     landing/             # Hero, ProjectilePreview, ExperimentGallery, HowItWorks, AboutSection
     ui/                  # Logo, Button

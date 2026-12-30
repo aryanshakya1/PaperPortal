@@ -6,11 +6,10 @@ PaperPortal is an AI-powered interactive physics laboratory built for **Hackmas 
 
 ## Current Status
 
-**Phase 02 — Deterministic Physics Engine and Scientific Verification** is complete.
-- The landing page, scientific design system, custom PaperPortal logo/favicon, responsive navigation, experiment gallery, how-it-works overview, and an interactive **Projectile Motion preview** are implemented.
-- A shared, pure TypeScript projectile physics engine (`src/lib/physics/`), true-scale coordinate utilities (`src/lib/visualization/coordinates.ts`), and automated Vitest scientific unit tests (`tests/unit/`) now power the preview.
+**Phase 03 — Interactive Physics Laboratory and Planetary Simulation** is complete.
+- Dedicated interactive laboratory route at `/lab/projectile` with Earth, Moon, Mars, Jupiter, and custom gravity environments, synchronized parameter sliders & editable numeric inputs, true-scale `ResizeObserver` SVG canvas, display settings, playback state machine (`Launch`, `Pause`, `Resume`, `Relaunch`, `Reset`, `Jump to apex`, `0.25×–4×` speed), timeline scrubbing, live telemetry, energy distribution, direct launch-vector aiming, and fullscreen presentation mode.
+- Homepage retains its interactive projectile preview and links directly into `/lab/projectile`.
 - No backend, database, authentication, or Gemini API integration is active in this phase.
-- The application runs locally without any environment variables or API keys.
 
 ## Technology Stack
 
