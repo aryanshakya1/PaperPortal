@@ -1,0 +1,23 @@
+# PaperPortal — Development Roadmap
+
+Built incrementally for **Hackmas 2026** (24-hour deadline).
+
+| Phase | Title | Status |
+| --- | --- | --- |
+| Phase 01 | Foundation, design system and homepage | Complete |
+| Phase 02 | Projectile motion physics engine and automated tests | Pending |
+| Phase 03 | Interactive laboratory workspace and simulation renderer | Pending |
+| Phase 04 | Image upload and camera scanner | Pending |
+| Phase 05 | Gemini-powered diagram recognition | Pending |
+| Phase 06 | Graphs, equations and experiment comparison | Pending |
+| Phase 07 | Pendulum simulation | Pending |
+| Phase 08 | Spring-mass simulation, time permitting | Pending |
+| Phase 09 | Context-aware AI tutor | Pending |
+| Phase 10 | Persistence, sharing and responsive polish | Pending |
+| Phase 11 | Testing, deployment and documentation | Pending |
+| Phase 12 | Demo video and submission | Pending |
+
+## Phase 01 Scope Notes
+
+- Includes project scaffolding, design tokens, custom logo/favicon, responsive header/footer, experiment gallery with custom SVG illustrations, how-it-works section, about section, and a functional homepage projectile preview.
+- Excludes full lab workspace, backend routes, Gemini SDK, image capture, AI tutor, pendulum/spring simulations, and persistence.
