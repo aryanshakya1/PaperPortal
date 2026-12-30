@@ -30,8 +30,8 @@ export function AboutSection() {
           </div>
 
           <div className="mt-7 shrink-0 lg:mt-0">
-            <ButtonLink href="#simulation-preview" variant="simPrimary" size="lg">
-              Try the interactive preview
+            <ButtonLink href="/lab/projectile" variant="simPrimary" size="lg">
+              Open projectile lab
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </ButtonLink>
           </div>

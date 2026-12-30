@@ -43,7 +43,7 @@ export function Footer() {
         </div>
 
         <div className="mt-8 flex flex-col gap-2 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between">
-          <p>Built for Hackmas 2026 · PaperPortal (Phase 01)</p>
+          <p>Built for Hackmas 2026 · PaperPortal</p>
           <p>
             Preview uses idealized 2D kinematics (g = 9.81 m/s², y₀ = 0 m, no air resistance).
           </p>

@@ -56,7 +56,7 @@ export function Header() {
               </li>
             ))}
           </ul>
-          <ButtonLink href="#simulation-preview" variant="primary" size="sm">
+          <ButtonLink href="/lab/projectile" variant="primary" size="sm">
             Try simulation
           </ButtonLink>
         </nav>
@@ -95,13 +95,13 @@ export function Header() {
             ))}
           </ul>
           <div className="mt-3 pt-3 border-t border-[var(--border)]">
-            <a
-              href="#simulation-preview"
+            <Link
+              href="/lab/projectile"
               onClick={() => setMenuOpen(false)}
               className="flex h-11 w-full items-center justify-center rounded-[10px] bg-[var(--accent)] px-4 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2"
             >
               Try simulation
-            </a>
+            </Link>
           </div>
         </nav>
       )}

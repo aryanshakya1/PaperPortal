@@ -6,7 +6,7 @@ const steps = [
     title: "Capture a diagram.",
     description:
       "Upload a handwritten physics sketch or snap a photo with your camera right from the browser.",
-    availability: "Planned · Phase 04",
+    availability: "Coming soon",
     icon: Camera,
   },
   {
@@ -14,7 +14,7 @@ const steps = [
     title: "Recognize the physics.",
     description:
       "A multimodal AI model will identify supported diagrams and extract physical parameters for you to review and confirm.",
-    availability: "Planned · Phase 05",
+    availability: "Coming soon",
     icon: ScanLine,
   },
   {
@@ -22,7 +22,7 @@ const steps = [
     title: "Explore the simulation.",
     description:
       "Deterministic mathematical engines let you adjust variables, inspect live measurements, and understand the equations.",
-    availability: "Projectile preview live",
+    availability: "Projectile lab live",
     icon: SlidersHorizontal,
     live: true,
   },
@@ -46,7 +46,7 @@ export function HowItWorks() {
             </p>
           </div>
           <p className="text-xs font-medium text-[var(--text-secondary)]">
-            AI scanner arrives in Phases 04–05
+            AI diagram scanner coming soon
           </p>
         </div>
 

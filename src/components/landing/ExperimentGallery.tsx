@@ -86,11 +86,11 @@ export function ExperimentGallery() {
                     <div className="mt-4 border-t border-[var(--border)] pt-3 text-xs font-medium">
                       {isPreview ? (
                         <span className="text-[var(--accent)]">
-                          Open interactive preview
+                          Open full laboratory
                         </span>
                       ) : (
                         <span className="text-[var(--text-secondary)]">
-                          In development · Not yet interactive
+                          Coming soon
                         </span>
                       )}
                     </div>

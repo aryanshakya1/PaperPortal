@@ -18,8 +18,8 @@ export const EXPERIMENTS: ExperimentMeta[] = [
       "Explore how launch angle, velocity and gravity shape a trajectory.",
     concepts: ["Kinematics", "Gravity", "Vectors"],
     status: "preview",
-    statusLabel: "Interactive preview",
-    href: "#simulation-preview",
+    statusLabel: "Interactive lab",
+    href: "/lab/projectile",
   },
   {
     id: "pendulum",
@@ -28,7 +28,7 @@ export const EXPERIMENTS: ExperimentMeta[] = [
       "Discover how length and gravity affect oscillation.",
     concepts: ["Periodic motion", "Energy"],
     status: "upcoming",
-    statusLabel: "Upcoming · Phase 07",
+    statusLabel: "Coming soon",
   },
   {
     id: "spring",
@@ -37,6 +37,6 @@ export const EXPERIMENTS: ExperimentMeta[] = [
       "Explore the relationship between force, mass and displacement.",
     concepts: ["Hooke's law", "Harmonic motion"],
     status: "upcoming",
-    statusLabel: "Upcoming · Phase 08",
+    statusLabel: "Coming soon",
   },
 ];

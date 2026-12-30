@@ -1,0 +1,75 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowLeft, ChevronRight, HelpCircle, Maximize2, Minimize2 } from "lucide-react";
+import { Logo } from "@/components/ui/Logo";
+
+interface LabHeaderProps {
+  readonly isFullscreen: boolean;
+  readonly onToggleFullscreen: () => void;
+  readonly onOpenHelp: () => void;
+}
+
+export function LabHeader({
+  isFullscreen,
+  onToggleFullscreen,
+  onOpenHelp,
+}: LabHeaderProps) {
+  return (
+    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md">
+      <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-3 px-3 sm:px-5 lg:px-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <Link
+            href="/"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg p-1 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            aria-label="Back to PaperPortal homepage"
+          >
+            <ArrowLeft className="h-4 w-4 sm:hidden" aria-hidden="true" />
+            <span className="hidden sm:inline-flex">
+              <Logo size="sm" />
+            </span>
+          </Link>
+
+          <ChevronRight
+            className="hidden h-4 w-4 shrink-0 text-slate-300 sm:block"
+            aria-hidden="true"
+          />
+
+          <div className="min-w-0">
+            <h1 className="truncate font-[family-name:var(--font-display)] text-sm font-semibold text-[var(--text-primary)] sm:text-[15px]">
+              Projectile Motion Lab
+            </h1>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={onOpenHelp}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:px-3"
+            aria-label="Model assumptions and controls help"
+          >
+            <HelpCircle className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Model info</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:px-3"
+            aria-label={isFullscreen ? "Exit fullscreen mode" : "Enter fullscreen mode"}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Maximize2 className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">
+              {isFullscreen ? "Exit" : "Fullscreen"}
+            </span>
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

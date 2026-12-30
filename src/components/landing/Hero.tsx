@@ -32,7 +32,7 @@ export function Hero() {
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            <ButtonLink href="#simulation-preview" variant="primary" size="lg">
+            <ButtonLink href="/lab/projectile" variant="primary" size="lg">
               Try a simulation
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </ButtonLink>

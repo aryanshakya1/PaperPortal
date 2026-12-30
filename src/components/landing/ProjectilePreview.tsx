@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Play, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import {
   DEFAULT_PROJECTILE_PARAMETERS,
@@ -575,9 +576,18 @@ export function ProjectilePreview() {
             </Button>
           </div>
 
-          <span className="font-[family-name:var(--font-mono)] text-[11px] tabular-nums text-slate-400">
-            t = {elapsedTime.toFixed(2)} s · y₀ = 0 m
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="font-[family-name:var(--font-mono)] text-[11px] tabular-nums text-slate-400">
+              t = {elapsedTime.toFixed(2)} s · y₀ = 0 m
+            </span>
+            <Link
+              href="/lab/projectile"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-sky-300 transition-colors hover:bg-[#17253F] hover:text-sky-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
+              Open full lab
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </div>
     </section>
