@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpToLine, Pause, Play, RotateCcw } from "lucide-react";
+import { ArrowUpToLine, Pause, Play, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import {
   PLAYBACK_SPEEDS,
@@ -24,6 +24,7 @@ interface PlaybackBarProps {
   readonly onSeek: (time: number) => void;
   readonly onJumpToApex: () => void;
   readonly onSpeedChange: (speed: PlaybackSpeed) => void;
+  readonly onAdjustParameters?: () => void;
 }
 
 export function PlaybackBar({
@@ -41,6 +42,7 @@ export function PlaybackBar({
   onSeek,
   onJumpToApex,
   onSpeedChange,
+  onAdjustParameters,
 }: PlaybackBarProps) {
   const isZeroDuration = timeOfFlight <= 0;
   const progressPercent = isZeroDuration ? 0 : Math.min(100, (elapsedTime / timeOfFlight) * 100);
@@ -162,6 +164,18 @@ export function PlaybackBar({
             <ArrowUpToLine className="h-3.5 w-3.5" aria-hidden="true" />
             Apex
           </Button>
+
+          {onAdjustParameters && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onAdjustParameters}
+              className="lg:hidden"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              Parameters
+            </Button>
+          )}
         </div>
 
         {/* Speed selector */}

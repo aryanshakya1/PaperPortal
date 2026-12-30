@@ -30,8 +30,17 @@ export function ProjectileLabClient() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isCssExpanded, setIsCssExpanded] = useState(false);
+  const [mobileParamsOpen, setMobileParamsOpen] = useState(false);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const paramsContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const handleOpenMobileParameters = useCallback(() => {
+    setMobileParamsOpen(true);
+    requestAnimationFrame(() => {
+      paramsContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, []);
 
   const summary = useMemo(
     () => calculateProjectileSummary(state.parameters),
@@ -96,9 +105,16 @@ export function ProjectileLabClient() {
     }
 
     const node = rootRef.current;
-    if (node && typeof node.requestFullscreen === "function") {
+    if (
+      node &&
+      document.fullscreenEnabled &&
+      typeof node.requestFullscreen === "function"
+    ) {
       try {
-        await node.requestFullscreen();
+        await Promise.race([
+          node.requestFullscreen(),
+          new Promise<void>((resolve) => setTimeout(resolve, 150)),
+        ]);
         if (document.fullscreenElement) return;
       } catch {
         // Fallback to CSS expanded mode if browser denies native fullscreen.
@@ -201,11 +217,13 @@ export function ProjectileLabClient() {
         >
           {/* Parameter controls (collapsible on mobile, hidden in fullscreen presentation) */}
           {!expandedActive && (
-            <div className="order-2 lg:order-1">
+            <div ref={paramsContainerRef} className="order-2 scroll-mt-16 lg:order-1">
               <ParameterPanel
                 parameters={state.parameters}
                 environment={state.environment}
                 display={state.display}
+                mobileOpen={mobileParamsOpen}
+                onMobileOpenChange={setMobileParamsOpen}
                 onParameterChange={handleParameterChange}
                 onResetParameters={handleResetParameters}
                 onToggleDisplay={handleToggleDisplay}
@@ -269,6 +287,7 @@ export function ProjectileLabClient() {
                 })
               }
               onSpeedChange={handleSpeedChange}
+              onAdjustParameters={expandedActive ? undefined : handleOpenMobileParameters}
             />
 
             <TelemetryBar summary={summary} currentState={currentState} />

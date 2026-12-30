@@ -73,6 +73,7 @@ export function ProjectileCanvas({
   const [size, setSize] = useState<CanvasSize>(DEFAULT_SIZE);
   const [lockedBounds, setLockedBounds] = useState<LockedWorldBounds | null>(null);
   const [dragFrozenBounds, setDragFrozenBounds] = useState<LockedWorldBounds | null>(null);
+  const dragOriginPointerRef = useRef<{ x: number; y: number; maxVelocity: number; moved: boolean } | null>(null);
   const isDraggingVector = dragFrozenBounds !== null;
 
   // Measure actual CSS pixel dimensions so SVG text renders crisply at true pixel size.
@@ -255,6 +256,13 @@ export function ProjectileCanvas({
     e.preventDefault();
     e.stopPropagation();
 
+    dragOriginPointerRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      maxVelocity: Math.max(80, parameters.initialVelocity),
+      moved: false,
+    };
+
     setDragFrozenBounds({
       worldMaxX: viewport.worldMaxX - viewport.worldMinX,
       worldMaxY: viewport.worldMaxY,
@@ -264,13 +272,22 @@ export function ProjectileCanvas({
   };
 
   const handleVectorPointerMove = (e: ReactPointerEvent<SVGGElement>) => {
-    if (!isDraggingVector || !svgRef.current) return;
+    if (!isDraggingVector || !svgRef.current || !dragOriginPointerRef.current) return;
+    const dragInfo = dragOriginPointerRef.current;
+
+    if (!dragInfo.moved) {
+      const dist = Math.hypot(e.clientX - dragInfo.x, e.clientY - dragInfo.y);
+      if (dist < 3) return;
+      dragInfo.moved = true;
+    }
+
     const rect = svgRef.current.getBoundingClientRect();
     const pointerX = e.clientX - rect.left;
     const pointerY = e.clientY - rect.top;
     const { initialVelocity, launchAngle } = vectorHandleToParams(
       pointerX - launchPt.x,
-      pointerY - launchPt.y
+      pointerY - launchPt.y,
+      dragInfo.maxVelocity
     );
     onLaunchVectorChange(initialVelocity, launchAngle);
   };
@@ -282,6 +299,7 @@ export function ProjectileCanvas({
     } catch {
       // Capture may already have been released on cancel.
     }
+    dragOriginPointerRef.current = null;
     setDragFrozenBounds(null);
   };
 

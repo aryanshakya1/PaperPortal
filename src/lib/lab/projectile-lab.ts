@@ -390,7 +390,7 @@ export const LAUNCH_VECTOR_DISPLAY = {
 
 export function velocityToVectorLength(
   velocity: number,
-  maxHandleVelocity = LAUNCH_VECTOR_DISPLAY.maxVelocity
+  maxHandleVelocity: number = LAUNCH_VECTOR_DISPLAY.maxVelocity
 ): number {
   const clamped = Math.min(Math.max(velocity, 0), maxHandleVelocity);
   const ratio = maxHandleVelocity > 0 ? clamped / maxHandleVelocity : 0;
@@ -407,7 +407,7 @@ export function velocityToVectorLength(
 export function vectorHandleToParams(
   dxScreen: number,
   dyScreen: number,
-  maxHandleVelocity = LAUNCH_VECTOR_DISPLAY.maxVelocity
+  maxHandleVelocity: number = LAUNCH_VECTOR_DISPLAY.maxVelocity
 ): { initialVelocity: number; launchAngle: number } {
   // Invert screen y so upward drag yields positive angle.
   const dx = Math.max(0, dxScreen);

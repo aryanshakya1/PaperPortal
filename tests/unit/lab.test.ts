@@ -201,6 +201,12 @@ describe("Group E — Launch vector handle calculations", () => {
     const zero = vectorHandleToParams(0, 0);
     expect(zero.initialVelocity).toBe(0);
     expect(zero.launchAngle).toBe(0);
+
+    // High-velocity preservation (150 m/s numeric input dragged near full handle length)
+    const highLen = LAUNCH_VECTOR_DISPLAY.maxPx;
+    const preserved = vectorHandleToParams(highLen * Math.SQRT1_2, -highLen * Math.SQRT1_2, 150);
+    expect(preserved.initialVelocity).toBeCloseTo(150, 1);
+    expect(preserved.launchAngle).toBe(45);
   });
 });
 

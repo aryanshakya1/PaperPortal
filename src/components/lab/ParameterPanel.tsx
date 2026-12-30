@@ -89,6 +89,8 @@ interface ParameterPanelProps {
   readonly parameters: ProjectileParameters;
   readonly environment: EnvironmentId;
   readonly display: DisplaySettings;
+  readonly mobileOpen?: boolean;
+  readonly onMobileOpenChange?: (open: boolean) => void;
   readonly onParameterChange: (field: FieldKey, value: number) => void;
   readonly onResetParameters: () => void;
   readonly onToggleDisplay: (key: keyof DisplaySettings) => void;
@@ -99,6 +101,8 @@ export function ParameterPanel({
   parameters,
   environment,
   display,
+  mobileOpen: controlledMobileOpen,
+  onMobileOpenChange,
   onParameterChange,
   onResetParameters,
   onToggleDisplay,
@@ -109,7 +113,13 @@ export function ParameterPanel({
   const [drafts, setDrafts] = useState<Partial<Record<FieldKey, string>>>({});
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [displayOpen, setDisplayOpen] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [internalMobileOpen, setInternalMobileOpen] = useState(false);
+
+  const mobileOpen = controlledMobileOpen ?? internalMobileOpen;
+  const setMobileOpen = (next: boolean) => {
+    setInternalMobileOpen(next);
+    onMobileOpenChange?.(next);
+  };
 
   useEffect(() => {
     const hasError = Object.values(errors).some(Boolean);
@@ -197,7 +207,7 @@ export function ParameterPanel({
             className="flex flex-1 items-center justify-between gap-2 text-left lg:pointer-events-none"
             aria-expanded={mobileOpen}
             aria-controls="lab-parameters-body"
-            onClick={() => setMobileOpen((prev) => !prev)}
+            onClick={() => setMobileOpen(!mobileOpen)}
           >
             <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <SlidersHorizontal className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
@@ -295,8 +305,12 @@ export function ParameterPanel({
                   <div className="mt-1 flex justify-between font-[family-name:var(--font-mono)] text-[10px] text-slate-400">
                     <span>{bounds.min}</span>
                     {isAboveSlider ? (
-                      <span className="text-[var(--accent)]">
-                        Max input: {bounds.max}
+                      <span className="font-medium text-[var(--accent)]">
+                        Above slider · input max {bounds.max}
+                      </span>
+                    ) : config.sliderMax < bounds.max ? (
+                      <span>
+                        {config.sliderMax} (input max {bounds.max})
                       </span>
                     ) : (
                       <span>{config.sliderMax}</span>

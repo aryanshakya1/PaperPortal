@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { ENVIRONMENT_OPTIONS, type EnvironmentId } from "@/lib/lab/projectile-lab";
 
 interface EnvironmentSelectorProps {
@@ -58,12 +59,21 @@ export function EnvironmentSelector({
   activeGravity,
   onSelect,
 }: EnvironmentSelectorProps) {
+  const buttonRefs = useRef<Partial<Record<EnvironmentId, HTMLButtonElement | null>>>({});
+
+  useEffect(() => {
+    const activeBtn = buttonRefs.current[activeEnvironment];
+    if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
+      activeBtn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+    }
+  }, [activeEnvironment]);
+
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div
         role="radiogroup"
         aria-label="Gravity environment"
-        className="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0"
+        className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {ENVIRONMENT_OPTIONS.map((env) => {
           const isActive = env.id === activeEnvironment;
@@ -72,6 +82,9 @@ export function EnvironmentSelector({
           return (
             <button
               key={env.id}
+              ref={(el) => {
+                buttonRefs.current[env.id] = el;
+              }}
               type="button"
               role="radio"
               aria-checked={isActive}
