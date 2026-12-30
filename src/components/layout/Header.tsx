@@ -56,9 +56,14 @@ export function Header() {
               </li>
             ))}
           </ul>
-          <ButtonLink href="/lab/projectile" variant="primary" size="sm">
-            Try simulation
-          </ButtonLink>
+          <div className="flex items-center gap-2.5">
+            <ButtonLink href="/scan" variant="secondary" size="sm">
+              Scan
+            </ButtonLink>
+            <ButtonLink href="/lab/projectile" variant="primary" size="sm">
+              Open lab
+            </ButtonLink>
+          </div>
         </nav>
 
         {/* Mobile menu button */}
@@ -94,13 +99,20 @@ export function Header() {
               </li>
             ))}
           </ul>
-          <div className="mt-3 pt-3 border-t border-[var(--border)]">
+          <div className="mt-3 flex flex-col gap-2 border-t border-[var(--border)] pt-3">
+            <Link
+              href="/scan"
+              onClick={() => setMenuOpen(false)}
+              className="flex h-11 w-full items-center justify-center rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2"
+            >
+              Scan a sketch
+            </Link>
             <Link
               href="/lab/projectile"
               onClick={() => setMenuOpen(false)}
               className="flex h-11 w-full items-center justify-center rounded-[10px] bg-[var(--accent)] px-4 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2"
             >
-              Try simulation
+              Open laboratory
             </Link>
           </div>
         </nav>

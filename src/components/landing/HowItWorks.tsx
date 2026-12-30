@@ -6,8 +6,9 @@ const steps = [
     title: "Capture a diagram.",
     description:
       "Upload a handwritten physics sketch or snap a photo with your camera right from the browser.",
-    availability: "Coming soon",
+    availability: "Scanner ready",
     icon: Camera,
+    live: true,
   },
   {
     number: "02",
@@ -46,7 +47,7 @@ export function HowItWorks() {
             </p>
           </div>
           <p className="text-xs font-medium text-[var(--text-secondary)]">
-            AI diagram scanner coming soon
+            AI diagram recognition coming soon
           </p>
         </div>
 

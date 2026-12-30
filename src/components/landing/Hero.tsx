@@ -32,19 +32,19 @@ export function Hero() {
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            <ButtonLink href="/lab/projectile" variant="primary" size="lg">
-              Try a simulation
+            <ButtonLink href="/scan" variant="primary" size="lg">
+              Scan a sketch
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </ButtonLink>
-            <ButtonLink href="#experiments" variant="secondary" size="lg">
-              Explore experiments
+            <ButtonLink href="/lab/projectile" variant="secondary" size="lg">
+              Explore the lab
             </ButtonLink>
           </div>
 
-          {/* Intended workflow strip */}
+          {/* Workflow strip */}
           <div className="mt-8 border-t border-[var(--border)] pt-5">
             <p className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--text-secondary)]">
-              Planned workflow
+              Workflow
             </p>
             <ol className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs font-medium text-[var(--text-primary)] sm:text-[13px]">
               {workflowSteps.map((step, index) => {
