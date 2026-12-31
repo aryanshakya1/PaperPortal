@@ -6,11 +6,11 @@ PaperPortal is an AI-powered interactive physics laboratory built for **Hackmas 
 
 ## Current Status
 
-**Phase 07 — Interactive Simple Pendulum Laboratory** is complete.
-- Two full interactive laboratories: **`/lab/projectile`** (Projectile Motion) and **`/lab/pendulum`** (Simple Pendulum).
-- `/lab/pendulum` features a deterministic **fixed-step RK4 nonlinear pendulum engine**, exact AGM elliptic-integral period (`K(k)`), direct drag-and-release bob interaction, force & velocity vectors, optional small-angle ghost overlay, planetary **Compare Worlds** with shared physical clock, 4 synchronized Recharts **Graphs**, 12 live KaTeX **Equations**, 5 guided **Physics Discoveries**, and full **Gemini recognition & URL handoff** (`/scan` → `/lab/pendulum?length=...&angle=...&m=...&g=...&src=scan`).
-- 106 passing Vitest unit tests across 17 test files (`< 0.01%` energy drift over 20 full pendulum periods).
-- Zero extra Gemini API calls required for simulation, comparison, graphs, equations, or discoveries.
+**Phase 08 — Interactive Spring-Mass Laboratory** is complete.
+- Three complete interactive physics laboratories: **`/lab/projectile`** (Projectile Motion), **`/lab/pendulum`** (Simple Pendulum), and **`/lab/spring`** (Spring-Mass System — SHM & Damped Oscillations).
+- `/lab/spring` features an **exact closed-form analytical damped oscillator engine** (undamped, underdamped, critically damped, overdamped), parallel viscous damper visualization, direct drag-and-release mass block, 2×2 **Compare Damping** workspace, 4 Recharts **Graphs** + full-width **Phase Space (`v` vs `x`)** portrait, energy dissipation accounting (`E₀ = KE + PE + E_diss`), live KaTeX **Equations**, 6 guided **Physics Discoveries**, and full **Gemini recognition & URL handoff** (`/scan` → `/lab/spring?m=...&k=...&x=...&v=...&c=...&src=scan`).
+- **126 passing Vitest unit tests** across 20 test files (zero errors, zero warnings).
+- Zero extra Gemini API calls required for simulation, comparison, graphs, phase space, equations, or discoveries.
 
 ## Technology Stack
 
