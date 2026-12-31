@@ -10,7 +10,7 @@ Built incrementally for **Hackmas 2026** (24-hour deadline).
 | Phase 04 | Image upload and camera scanner | Complete |
 | Phase 05 | Gemini-powered diagram recognition | Complete |
 | Phase 06 | Graphs, equations and experiment comparison | Complete |
-| Phase 07 | Pendulum simulation | Pending |
+| Phase 07 | Pendulum simulation | Complete |
 | Phase 08 | Spring-mass simulation, time permitting | Pending |
 | Phase 09 | Context-aware AI tutor | Pending |
 | Phase 10 | Persistence, sharing and responsive polish | Pending |

@@ -6,10 +6,11 @@ PaperPortal is an AI-powered interactive physics laboratory built for **Hackmas 
 
 ## Current Status
 
-**Phase 06 — Scientific Discovery Studio** is complete.
-- Four unified workspace modes in `/lab/projectile`: **Simulation**, **Compare Worlds** (shared `1:1` coordinate system, simultaneous Earth/Moon/Mars/Jupiter/Custom playback, comparative table, deterministic insights), **Graphs** (synchronized Recharts Height, Velocity, Energy, and Distance vs Time plots with click-to-seek), and **Equations** (live KaTeX symbolic + substituted formulas with automatic elevated-launch selection).
-- Includes five deterministic **Physics Discoveries** (`Complementary Angles`, `Does Mass Matter?`, `Maximum Range`, `Half Gravity`, `Energy Conservation`) and corrected zero-velocity free-fall display.
-- Zero extra Gemini API calls required for comparison, graphs, equations, or discoveries.
+**Phase 07 — Interactive Simple Pendulum Laboratory** is complete.
+- Two full interactive laboratories: **`/lab/projectile`** (Projectile Motion) and **`/lab/pendulum`** (Simple Pendulum).
+- `/lab/pendulum` features a deterministic **fixed-step RK4 nonlinear pendulum engine**, exact AGM elliptic-integral period (`K(k)`), direct drag-and-release bob interaction, force & velocity vectors, optional small-angle ghost overlay, planetary **Compare Worlds** with shared physical clock, 4 synchronized Recharts **Graphs**, 12 live KaTeX **Equations**, 5 guided **Physics Discoveries**, and full **Gemini recognition & URL handoff** (`/scan` → `/lab/pendulum?length=...&angle=...&m=...&g=...&src=scan`).
+- 106 passing Vitest unit tests across 17 test files (`< 0.01%` energy drift over 20 full pendulum periods).
+- Zero extra Gemini API calls required for simulation, comparison, graphs, equations, or discoveries.
 
 ## Technology Stack
 
