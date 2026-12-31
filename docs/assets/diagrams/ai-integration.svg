@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-labelledby="aiTitle aiDesc">
+  <title id="aiTitle">PaperPortal AI Integration and Trust Boundaries</title>
+  <desc id="aiDesc">Two parallel pipelines showing Sketch Recognition and Ask PaperPortal with deterministic physics validation and explicit student approval before simulation updates.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4F46E5"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="440" rx="18" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="40" y="44" font-family="Inter, -apple-system, sans-serif" font-size="22" font-weight="700" fill="#0F172A">AI Integration &amp; Scientific Trust Boundaries</text>
+  <text x="40" y="66" font-family="Inter, sans-serif" font-size="13" fill="#64748B">Gemini interprets diagrams and explains concepts; deterministic engines always own numbers, units, and state updates.</text>
+
+  <!-- Pipeline 1: Sketch Recognition -->
+  <rect x="40" y="96" width="1120" height="136" rx="14" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="60" y="122" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="700" fill="#2563EB">PIPELINE A — SKETCH RECOGNITION (/api/analyze)</text>
+
+  <g transform="translate(60, 140)">
+    <rect x="0" y="0" width="150" height="68" rx="10" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="75" y="30" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Prepared JPEG</text>
+    <text x="75" y="48" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#475569">Local crop &amp; rotate</text>
+
+    <line x1="150" y1="34" x2="180" y2="34" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+    <rect x="184" y="0" width="158" height="68" rx="10" fill="#EEF2FF" stroke="#A5B4FC"/>
+    <text x="263" y="30" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#312E81">Gemini Vision</text>
+    <text x="263" y="48" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#4338CA">Structured JSON</text>
+
+    <line x1="342" y1="34" x2="372" y2="34" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+    <rect x="376" y="0" width="174" height="68" rx="10" fill="#F0FDFA" stroke="#5EEAD4"/>
+    <text x="463" y="30" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Zod + SI Units</text>
+    <text x="463" y="48" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#0F766E">Bounds &amp; conversion</text>
+
+    <line x1="550" y1="34" x2="580" y2="34" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+    <rect x="584" y="0" width="194" height="68" rx="10" fill="#FFFBEB" stroke="#FCD34D"/>
+    <text x="681" y="30" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#78350F">Student Review</text>
+    <text x="681" y="48" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#92400E">Edit &amp; confirm values</text>
+
+    <line x1="778" y1="34" x2="808" y2="34" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+    <rect x="812" y="0" width="268" height="68" rx="10" fill="#0F172A"/>
+    <text x="946" y="30" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Validated Lab Launch</text>
+    <text x="946" y="48" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#38BDF8">URL transfer → /lab/*</text>
+  </g>
+
+  <!-- Pipeline 2: Ask PaperPortal -->
+  <rect x="40" y="254" width="1120" height="156" rx="14" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="60" y="280" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="700" fill="#4F46E5">PIPELINE B — ASK PAPERPORTAL TUTOR (/api/tutor)</text>
+
+  <g transform="translate(60, 298)">
+    <rect x="0" y="0" width="150" height="82" rx="10" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="75" y="32" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Question +</text>
+    <text x="75" y="50" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" fill="#334155">Lab Snapshot</text>
+    <text x="75" y="68" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#64748B">Max 32 KB, 6 msgs</text>
+
+    <line x1="150" y1="41" x2="180" y2="41" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrIndigo)"/>
+
+    <rect x="184" y="0" width="174" height="82" rx="10" fill="#F0FDFA" stroke="#5EEAD4"/>
+    <text x="271" y="30" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Server Physics</text>
+    <text x="271" y="48" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" fill="#0F766E">Reconstruction</text>
+    <text x="271" y="68" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#0F766E">Authoritative state</text>
+
+    <line x1="358" y1="41" x2="388" y2="41" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrIndigo)"/>
+
+    <rect x="392" y="0" width="158" height="82" rx="10" fill="#EEF2FF" stroke="#A5B4FC"/>
+    <text x="471" y="30" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#312E81">Gemini Tutor</text>
+    <text x="471" y="48" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#4338CA">Answer + LaTeX +</text>
+    <text x="471" y="64" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#4338CA">quantityRefs</text>
+
+    <line x1="550" y1="41" x2="580" y2="41" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrIndigo)"/>
+
+    <rect x="584" y="0" width="214" height="82" rx="10" fill="#F0FDFA" stroke="#5EEAD4"/>
+    <text x="691" y="28" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Grounding &amp; Safety</text>
+    <text x="691" y="46" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#0F766E">• Canonical SI pills</text>
+    <text x="691" y="62" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#0F766E">• Unit mismatch check</text>
+    <text x="691" y="76" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#0F766E">• Action bounds check</text>
+
+    <line x1="798" y1="41" x2="828" y2="41" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrIndigo)"/>
+
+    <rect x="832" y="0" width="248" height="82" rx="10" fill="#FFFBEB" stroke="#FCD34D"/>
+    <text x="956" y="30" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#78350F">Explicit User Action</text>
+    <text x="956" y="48" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#92400E">Apply experiment · Undo</text>
+    <text x="956" y="66" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#92400E">Stale-action disabled guard</text>
+  </g>
+</svg>

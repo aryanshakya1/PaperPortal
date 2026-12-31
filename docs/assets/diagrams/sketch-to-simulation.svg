@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 180" width="1200" height="180" role="img" aria-labelledby="wfTitle wfDesc">
+  <title id="wfTitle">PaperPortal Sketch-to-Simulation Workflow</title>
+  <desc id="wfDesc">Eight-step student journey from drawing a physics diagram to asking contextual questions and experimenting.</desc>
+  <rect width="1200" height="180" rx="16" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="32" y="36" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="700" fill="#64748B">STUDENT LEARNING JOURNEY</text>
+
+  <g transform="translate(32, 60)" font-family="Inter, -apple-system, sans-serif">
+    <rect x="0" y="0" width="122" height="84" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="61" y="28" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#94A3B8">01</text>
+    <text x="61" y="50" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">Draw</text>
+    <text x="61" y="68" text-anchor="middle" font-size="10.5" fill="#64748B">On paper</text>
+    <text x="132" y="47" text-anchor="middle" font-size="16" fill="#94A3B8">→</text>
+
+    <rect x="142" y="0" width="122" height="84" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="203" y="28" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#94A3B8">02</text>
+    <text x="203" y="50" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">Upload</text>
+    <text x="203" y="68" text-anchor="middle" font-size="10.5" fill="#64748B">Photo or sample</text>
+    <text x="274" y="47" text-anchor="middle" font-size="16" fill="#94A3B8">→</text>
+
+    <rect x="284" y="0" width="122" height="84" rx="12" fill="#EEF2FF" stroke="#A5B4FC"/>
+    <text x="345" y="28" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#6366F1">03</text>
+    <text x="345" y="50" text-anchor="middle" font-size="14" font-weight="700" fill="#312E81">Recognize</text>
+    <text x="345" y="68" text-anchor="middle" font-size="10.5" fill="#4338CA">Gemini Vision</text>
+    <text x="416" y="47" text-anchor="middle" font-size="16" fill="#94A3B8">→</text>
+
+    <rect x="426" y="0" width="122" height="84" rx="12" fill="#FFFBEB" stroke="#FCD34D"/>
+    <text x="487" y="28" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#D97706">04</text>
+    <text x="487" y="50" text-anchor="middle" font-size="14" font-weight="700" fill="#78350F">Review</text>
+    <text x="487" y="68" text-anchor="middle" font-size="10.5" fill="#92400E">Verify SI units</text>
+    <text x="558" y="47" text-anchor="middle" font-size="16" fill="#94A3B8">→</text>
+
+    <rect x="568" y="0" width="122" height="84" rx="12" fill="#0F172A"/>
+    <text x="629" y="28" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#38BDF8">05</text>
+    <text x="629" y="50" text-anchor="middle" font-size="14" font-weight="700" fill="#F8FAFC">Simulate</text>
+    <text x="629" y="68" text-anchor="middle" font-size="10.5" fill="#CBD5E1">Exact physics</text>
+    <text x="700" y="47" text-anchor="middle" font-size="16" fill="#94A3B8">→</text>
+
+    <rect x="710" y="0" width="122" height="84" rx="12" fill="#F0FDFA" stroke="#5EEAD4"/>
+    <text x="771" y="28" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#0D9488">06</text>
+    <text x="771" y="50" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">Explore</text>
+    <text x="771" y="68" text-anchor="middle" font-size="10.5" fill="#0F766E">Graphs &amp; compare</text>
+    <text x="842" y="47" text-anchor="middle" font-size="16" fill="#94A3B8">→</text>
+
+    <rect x="852" y="0" width="122" height="84" rx="12" fill="#EEF2FF" stroke="#A5B4FC"/>
+    <text x="913" y="28" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#6366F1">07</text>
+    <text x="913" y="50" text-anchor="middle" font-size="14" font-weight="700" fill="#312E81">Ask</text>
+    <text x="913" y="68" text-anchor="middle" font-size="10.5" fill="#4338CA">Ask PaperPortal</text>
+    <text x="984" y="47" text-anchor="middle" font-size="16" fill="#94A3B8">→</text>
+
+    <rect x="994" y="0" width="142" height="84" rx="12" fill="#EFF6FF" stroke="#60A5FA"/>
+    <text x="1065" y="28" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#2563EB">08</text>
+    <text x="1065" y="50" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">Experiment</text>
+    <text x="1065" y="68" text-anchor="middle" font-size="10.5" fill="#1D4ED8">Apply &amp; Undo</text>
+  </g>
+</svg>

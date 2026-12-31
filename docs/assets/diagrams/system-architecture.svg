@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="1200" height="540" role="img" aria-labelledby="sysTitle sysDesc">
+  <title id="sysTitle">PaperPortal System Architecture</title>
+  <desc id="sysDesc">Layered architecture diagram showing browser UI, Next.js App Router API routes, deterministic TypeScript physics engines, and server-side Google Gemini integration.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="540" rx="18" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="40" y="46" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="22" font-weight="700" fill="#0F172A">PaperPortal — System Architecture</text>
+  <text x="40" y="68" font-family="Inter, sans-serif" font-size="13" fill="#64748B">Client/server separation keeps deterministic physics authoritative and Gemini credentials strictly server-side.</text>
+
+  <!-- Client Boundary -->
+  <rect x="40" y="96" width="540" height="404" rx="16" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="60" y="122" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="700" fill="#2563EB">CLIENT — NEXT.JS APP ROUTER (REACT 19)</text>
+
+  <!-- Scanner Box -->
+  <rect x="64" y="144" width="230" height="106" rx="12" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="82" y="172" font-family="Inter, sans-serif" font-size="15" font-weight="700" fill="#0F172A">Sketch Scanner (/scan)</text>
+  <text x="82" y="196" font-family="Inter, sans-serif" font-size="12" fill="#475569">• Upload, camera, clipboard paste</text>
+  <text x="82" y="214" font-family="Inter, sans-serif" font-size="12" fill="#475569">• Local crop, rotate &amp; JPEG prep</text>
+  <text x="82" y="232" font-family="Inter, sans-serif" font-size="12" fill="#475569">• Editable recognition review</text>
+
+  <!-- Labs Box -->
+  <rect x="320" y="144" width="236" height="148" rx="12" fill="#0F172A"/>
+  <text x="338" y="172" font-family="Inter, sans-serif" font-size="15" font-weight="700" fill="#F8FAFC">3 Interactive Labs</text>
+  <text x="338" y="198" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" fill="#38BDF8">/lab/projectile</text>
+  <text x="338" y="216" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" fill="#2DD4BF">/lab/pendulum</text>
+  <text x="338" y="234" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" fill="#A78BFA">/lab/spring</text>
+  <text x="338" y="260" font-family="Inter, sans-serif" font-size="12" fill="#CBD5E1">SVG canvases · Recharts · KaTeX</text>
+  <text x="338" y="278" font-family="Inter, sans-serif" font-size="12" fill="#CBD5E1">Compare · Discoveries · Fullscreen</text>
+
+  <!-- Shared Physics Box (Client side execution) -->
+  <rect x="64" y="328" width="492" height="146" rx="12" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1.5"/>
+  <text x="82" y="356" font-family="Inter, sans-serif" font-size="15" font-weight="700" fill="#0F172A">Deterministic Physics Engines (src/lib/physics/)</text>
+  <text x="82" y="376" font-family="Inter, sans-serif" font-size="12" fill="#0F766E">Pure TypeScript · SI units · Zero DOM/React/AI dependencies · Shared by client &amp; server</text>
+
+  <rect x="82" y="392" width="144" height="62" rx="8" fill="#FFFFFF" stroke="#99F6E4"/>
+  <text x="154" y="416" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#0F172A">Projectile</text>
+  <text x="154" y="434" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#475569">Analytical + height</text>
+
+  <rect x="238" y="392" width="144" height="62" rx="8" fill="#FFFFFF" stroke="#99F6E4"/>
+  <text x="310" y="416" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#0F172A">Simple Pendulum</text>
+  <text x="310" y="434" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#475569">RK4 + AGM elliptic K</text>
+
+  <rect x="394" y="392" width="144" height="62" rx="8" fill="#FFFFFF" stroke="#99F6E4"/>
+  <text x="466" y="416" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#0F172A">Spring-Mass</text>
+  <text x="466" y="434" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#475569">Exact damped ODE</text>
+
+  <!-- Server Boundary -->
+  <rect x="628" y="96" width="532" height="404" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="648" y="122" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="700" fill="#475569">SERVER — NODE.JS ROUTE HANDLERS (NO SECRETS EXPOSED)</text>
+
+  <!-- /api/analyze -->
+  <rect x="652" y="144" width="248" height="122" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="670" y="172" font-family="JetBrains Mono, ui-monospace, monospace" font-size="13" font-weight="700" fill="#0F172A">POST /api/analyze</text>
+  <text x="670" y="196" font-family="Inter, sans-serif" font-size="12" fill="#475569">• JPEG magic-byte &amp; size guard</text>
+  <text x="670" y="214" font-family="Inter, sans-serif" font-size="12" fill="#475569">• Zod structured schema</text>
+  <text x="670" y="232" font-family="Inter, sans-serif" font-size="12" fill="#475569">• Deterministic SI unit conversion</text>
+  <text x="670" y="250" font-family="Inter, sans-serif" font-size="12" fill="#475569">• Rate limit (5 req / 60s)</text>
+
+  <!-- /api/tutor -->
+  <rect x="652" y="294" width="248" height="142" rx="12" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="670" y="322" font-family="JetBrains Mono, ui-monospace, monospace" font-size="13" font-weight="700" fill="#312E81">POST /api/tutor</text>
+  <text x="670" y="346" font-family="Inter, sans-serif" font-size="12" fill="#4338CA">• Server physics reconstruction</text>
+  <text x="670" y="364" font-family="Inter, sans-serif" font-size="12" fill="#4338CA">• Quantity registry grounding</text>
+  <text x="670" y="382" font-family="Inter, sans-serif" font-size="12" fill="#4338CA">• Unit contradiction checks</text>
+  <text x="670" y="400" font-family="Inter, sans-serif" font-size="12" fill="#4338CA">• Validated experiment patches</text>
+  <text x="670" y="418" font-family="Inter, sans-serif" font-size="12" fill="#4338CA">• Rate limit (12 req / 60s)</text>
+
+  <!-- Gemini Box -->
+  <rect x="944" y="206" width="192" height="164" rx="14" fill="#4F46E5"/>
+  <text x="1040" y="250" text-anchor="middle" font-family="Inter, sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">Google Gemini</text>
+  <text x="1040" y="274" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" fill="#E0E7FF">@google/genai SDK</text>
+  <line x1="970" y1="292" x2="1110" y2="292" stroke="#818CF8"/>
+  <text x="1040" y="316" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" fill="#EEF2FF">Vision recognition</text>
+  <text x="1040" y="336" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" fill="#EEF2FF">Natural language tutor</text>
+  <text x="1040" y="356" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#C7D2FE">thinkingBudget: 0</text>
+
+  <!-- Arrows -->
+  <line x1="294" y1="196" x2="316" y2="196" stroke="#2563EB" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <line x1="438" y1="292" x2="438" y2="324" stroke="#0D9488" stroke-width="2" marker-end="url(#arrowTeal)"/>
+  <line x1="294" y1="172" x2="648" y2="172" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 556 264 L 604 264 L 604 344 L 648 344" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 556 410 L 648 410" fill="none" stroke="#0D9488" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrowTeal)"/>
+  <line x1="900" y1="205" x2="940" y2="245" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="900" y1="365" x2="940" y2="325" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <text x="600" y="520" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#64748B">No database · No authentication · No image persistence · All AI credentials remain server-side in GEMINI_API_KEY / GEMINI_MODEL</text>
+</svg>
