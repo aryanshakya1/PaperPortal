@@ -9,7 +9,7 @@ Built incrementally for **Hackmas 2026** (24-hour deadline).
 | Phase 03 | Interactive laboratory workspace and simulation renderer | Complete |
 | Phase 04 | Image upload and camera scanner | Complete |
 | Phase 05 | Gemini-powered diagram recognition | Complete |
-| Phase 06 | Graphs, equations and experiment comparison | Pending |
+| Phase 06 | Graphs, equations and experiment comparison | Complete |
 | Phase 07 | Pendulum simulation | Pending |
 | Phase 08 | Spring-mass simulation, time permitting | Pending |
 | Phase 09 | Context-aware AI tutor | Pending |

@@ -6,10 +6,10 @@ PaperPortal is an AI-powered interactive physics laboratory built for **Hackmas 
 
 ## Current Status
 
-**Phase 05 — Gemini-Powered Scientific Diagram Recognition** is complete.
-- Server-side `POST /api/analyze` route using the official `@google/genai` SDK, Zod output validation, independent JPEG dimension validation, and best-effort rate limiting.
-- Pure SI unit normalization (`km/h`, `cm/s`, `mm`, `cm`, `km`, `rad`, `g`, `cm/s²`), parameter provenance badges (`Detected`, `Inferred`, `Suggested`, `Uncertain`, `Missing`, `Edited`), editable review workspace, and atomic `LOAD_EXPERIMENT` handoff to `/lab/projectile`.
-- Requires server-side `GEMINI_API_KEY` and `GEMINI_MODEL` only for diagram analysis; homepage, local scanner prep, and manual lab work without credentials.
+**Phase 06 — Scientific Discovery Studio** is complete.
+- Four unified workspace modes in `/lab/projectile`: **Simulation**, **Compare Worlds** (shared `1:1` coordinate system, simultaneous Earth/Moon/Mars/Jupiter/Custom playback, comparative table, deterministic insights), **Graphs** (synchronized Recharts Height, Velocity, Energy, and Distance vs Time plots with click-to-seek), and **Equations** (live KaTeX symbolic + substituted formulas with automatic elevated-launch selection).
+- Includes five deterministic **Physics Discoveries** (`Complementary Angles`, `Does Mass Matter?`, `Maximum Range`, `Half Gravity`, `Energy Conservation`) and corrected zero-velocity free-fall display.
+- Zero extra Gemini API calls required for comparison, graphs, equations, or discoveries.
 
 ## Technology Stack
 
