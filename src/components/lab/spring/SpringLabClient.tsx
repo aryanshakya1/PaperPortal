@@ -225,7 +225,10 @@ export function SpringLabClient() {
     />
   );
 
-  const [tutorUndoState, setTutorUndoState] = useState<SpringParameters | null>(null);
+  const [tutorUndoState, setTutorUndoState] = useState<{
+    parameters: SpringParameters;
+    appliedParamsKey: string;
+  } | null>(null);
 
   const tutorSnapshot: SpringTutorSnapshot = useMemo(
     () => ({
@@ -239,14 +242,20 @@ export function SpringLabClient() {
     [workspaceMode, state.parameters, state.elapsedTime, state.status, activeDiscoveryId]
   );
 
+  const currentSpringKey = `${state.parameters.mass}|${state.parameters.springConstant}|${state.parameters.initialDisplacement}|${state.parameters.initialVelocity}|${state.parameters.dampingCoefficient}`;
+
   const handleApplyTutorExperiment = useCallback(
     (action: ValidatedExperimentAction) => {
       if (action.patch.lab !== "spring") return false;
-      setTutorUndoState(state.parameters);
+      const np = action.patch.nextParameters;
+      setTutorUndoState({
+        parameters: state.parameters,
+        appliedParamsKey: `${np.mass}|${np.springConstant}|${np.initialDisplacement}|${np.initialVelocity}|${np.dampingCoefficient}`,
+      });
       setActiveDiscoveryId(null);
       dispatch({
         type: "LOAD_EXPERIMENT",
-        parameters: action.patch.nextParameters,
+        parameters: np,
       });
       return true;
     },
@@ -254,19 +263,20 @@ export function SpringLabClient() {
   );
 
   const handleUndoTutorExperiment = useCallback(() => {
-    if (!tutorUndoState) return;
+    if (!tutorUndoState || tutorUndoState.appliedParamsKey !== currentSpringKey) return;
     dispatch({
       type: "LOAD_EXPERIMENT",
-      parameters: tutorUndoState,
+      parameters: tutorUndoState.parameters,
     });
     setTutorUndoState(null);
-  }, [tutorUndoState]);
+  }, [tutorUndoState, currentSpringKey]);
 
   const tutor = useTutor({
     snapshot: tutorSnapshot,
     onApplyExperiment: handleApplyTutorExperiment,
     onUndoExperiment: handleUndoTutorExperiment,
-    canUndoExperiment: tutorUndoState !== null,
+    canUndoExperiment:
+      tutorUndoState !== null && tutorUndoState.appliedParamsKey === currentSpringKey,
   });
 
   return (

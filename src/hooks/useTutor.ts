@@ -204,6 +204,8 @@ export function useTutor({
             equations: payload.result.equations,
             experiment: payload.result.experiment,
             followUpQuestions: payload.result.followUpQuestions,
+            groundedQuantities: payload.result.groundedQuantities,
+            unitWarning: payload.result.unitWarning ?? null,
           },
         ]);
       } catch (err) {
@@ -252,6 +254,7 @@ export function useTutor({
 
   const applyExperiment = useCallback(
     (messageId: string, action: ValidatedExperimentAction) => {
+      if (isExperimentActionStale(action, snapshotKey)) return;
       const ok = onApplyExperiment(action);
       if (!ok) return;
       setMessages((prev) =>
@@ -260,7 +263,7 @@ export function useTutor({
         )
       );
     },
-    [onApplyExperiment]
+    [onApplyExperiment, snapshotKey]
   );
 
   const undoExperiment = useCallback(

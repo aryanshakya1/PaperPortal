@@ -301,6 +301,7 @@ export function PendulumLabClient() {
   const [tutorUndoState, setTutorUndoState] = useState<{
     parameters: PendulumParameters;
     environment: EnvironmentId;
+    appliedParamsKey: string;
   } | null>(null);
 
   const tutorSnapshot: PendulumTutorSnapshot = useMemo(
@@ -329,22 +330,26 @@ export function PendulumLabClient() {
     ]
   );
 
+  const currentPendulumKey = `${state.environment}|${state.parameters.length}|${state.parameters.releaseAngle}|${state.parameters.mass}|${state.parameters.gravity}|${state.parameters.initialAngularVelocity ?? 0}`;
+
   const handleApplyTutorExperiment = useCallback(
     (action: ValidatedExperimentAction) => {
       if (action.patch.lab !== "pendulum") return false;
-      setTutorUndoState({
-        parameters: state.parameters,
-        environment: state.environment,
-      });
-      setActiveDiscoveryId(null);
       const nextEnvironment: EnvironmentId =
         action.patch.nextEnvironment ??
         (Math.abs(action.patch.nextParameters.gravity - state.parameters.gravity) > 1e-4
           ? "custom"
           : state.environment);
+      const np = action.patch.nextParameters;
+      setTutorUndoState({
+        parameters: state.parameters,
+        environment: state.environment,
+        appliedParamsKey: `${nextEnvironment}|${np.length}|${np.releaseAngle}|${np.mass}|${np.gravity}|${np.initialAngularVelocity ?? 0}`,
+      });
+      setActiveDiscoveryId(null);
       dispatch({
         type: "LOAD_EXPERIMENT",
-        parameters: action.patch.nextParameters,
+        parameters: np,
         environment: nextEnvironment,
       });
       return true;
@@ -353,20 +358,21 @@ export function PendulumLabClient() {
   );
 
   const handleUndoTutorExperiment = useCallback(() => {
-    if (!tutorUndoState) return;
+    if (!tutorUndoState || tutorUndoState.appliedParamsKey !== currentPendulumKey) return;
     dispatch({
       type: "LOAD_EXPERIMENT",
       parameters: tutorUndoState.parameters,
       environment: tutorUndoState.environment,
     });
     setTutorUndoState(null);
-  }, [tutorUndoState]);
+  }, [tutorUndoState, currentPendulumKey]);
 
   const tutor = useTutor({
     snapshot: tutorSnapshot,
     onApplyExperiment: handleApplyTutorExperiment,
     onUndoExperiment: handleUndoTutorExperiment,
-    canUndoExperiment: tutorUndoState !== null,
+    canUndoExperiment:
+      tutorUndoState !== null && tutorUndoState.appliedParamsKey === currentPendulumKey,
   });
 
   return (

@@ -67,6 +67,40 @@ export function TutorMessage({
           {message.content}
         </p>
 
+        {message.groundedQuantities && message.groundedQuantities.length > 0 && (
+          <div
+            data-testid="tutor-grounded-quantities"
+            className="mt-3 flex flex-wrap gap-1.5"
+          >
+            {message.groundedQuantities.map((q) => (
+              <span
+                key={`${q.source}-${q.id}`}
+                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-[family-name:var(--font-mono)] text-[11px] ${
+                  q.source === "proposed"
+                    ? "border-indigo-200 bg-indigo-50 text-indigo-800"
+                    : "border-slate-200 bg-slate-50 text-slate-700"
+                }`}
+              >
+                <span className="font-sans text-[10px] font-medium opacity-75">
+                  {q.source === "proposed" ? "Proposed " : ""}
+                  {q.label}:
+                </span>
+                <span className="font-semibold">{q.formatted}</span>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {message.unitWarning && (
+          <p
+            data-testid="tutor-unit-warning"
+            className="mt-2.5 inline-flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] leading-snug text-amber-900"
+          >
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+            <span>{message.unitWarning}</span>
+          </p>
+        )}
+
         {message.equations && message.equations.length > 0 && (
           <div className="mt-3 space-y-2">
             {message.equations.map((eq, idx) => (

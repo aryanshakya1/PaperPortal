@@ -290,6 +290,7 @@ export function ProjectileLabClient() {
   const [tutorUndoState, setTutorUndoState] = useState<{
     parameters: ProjectileParameters;
     environment: EnvironmentId;
+    appliedParamsKey: string;
   } | null>(null);
 
   const tutorSnapshot: ProjectileTutorSnapshot = useMemo(
@@ -312,22 +313,26 @@ export function ProjectileLabClient() {
     ]
   );
 
+  const currentProjectileKey = `${state.environment}|${state.parameters.initialVelocity}|${state.parameters.launchAngle}|${state.parameters.initialHeight}|${state.parameters.gravity}|${state.parameters.mass}`;
+
   const handleApplyTutorExperiment = useCallback(
     (action: ValidatedExperimentAction) => {
       if (action.patch.lab !== "projectile") return false;
-      setTutorUndoState({
-        parameters: state.parameters,
-        environment: state.environment,
-      });
-      setActiveDiscoveryId(null);
       const nextEnvironment: EnvironmentId =
         action.patch.nextEnvironment ??
         (Math.abs(action.patch.nextParameters.gravity - state.parameters.gravity) > 1e-4
           ? "custom"
           : state.environment);
+      const np = action.patch.nextParameters;
+      setTutorUndoState({
+        parameters: state.parameters,
+        environment: state.environment,
+        appliedParamsKey: `${nextEnvironment}|${np.initialVelocity}|${np.launchAngle}|${np.initialHeight}|${np.gravity}|${np.mass}`,
+      });
+      setActiveDiscoveryId(null);
       dispatch({
         type: "LOAD_EXPERIMENT",
-        parameters: action.patch.nextParameters,
+        parameters: np,
         environment: nextEnvironment,
       });
       return true;
@@ -336,20 +341,21 @@ export function ProjectileLabClient() {
   );
 
   const handleUndoTutorExperiment = useCallback(() => {
-    if (!tutorUndoState) return;
+    if (!tutorUndoState || tutorUndoState.appliedParamsKey !== currentProjectileKey) return;
     dispatch({
       type: "LOAD_EXPERIMENT",
       parameters: tutorUndoState.parameters,
       environment: tutorUndoState.environment,
     });
     setTutorUndoState(null);
-  }, [tutorUndoState]);
+  }, [tutorUndoState, currentProjectileKey]);
 
   const tutor = useTutor({
     snapshot: tutorSnapshot,
     onApplyExperiment: handleApplyTutorExperiment,
     onUndoExperiment: handleUndoTutorExperiment,
-    canUndoExperiment: tutorUndoState !== null,
+    canUndoExperiment:
+      tutorUndoState !== null && tutorUndoState.appliedParamsKey === currentProjectileKey,
   });
 
   return (
