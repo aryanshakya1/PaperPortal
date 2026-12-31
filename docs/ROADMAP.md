@@ -8,7 +8,7 @@ Built incrementally for **Hackmas 2026** (24-hour deadline).
 | Phase 02 | Projectile motion physics engine and automated tests | Complete |
 | Phase 03 | Interactive laboratory workspace and simulation renderer | Complete |
 | Phase 04 | Image upload and camera scanner | Complete |
-| Phase 05 | Gemini-powered diagram recognition | Pending |
+| Phase 05 | Gemini-powered diagram recognition | Complete |
 | Phase 06 | Graphs, equations and experiment comparison | Pending |
 | Phase 07 | Pendulum simulation | Pending |
 | Phase 08 | Spring-mass simulation, time permitting | Pending |

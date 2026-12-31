@@ -6,10 +6,10 @@ PaperPortal is an AI-powered interactive physics laboratory built for **Hackmas 
 
 ## Current Status
 
-**Phase 04 — Intelligent Sketch Scanner and Local Image Processing** is complete.
-- Dedicated sketch scanner route at `/scan` supporting file upload, drag-and-drop, clipboard image paste (`Ctrl+V` / `Cmd+V`), explicit video-only browser camera capture with cleanup, rotation, free-aspect cropping, readability enhancement/grayscale, local JPEG optimization (max `1600 px`, `≤ 1.5 MB`), and three original handwritten sample diagrams (`public/samples/`).
-- Dedicated interactive laboratory route at `/lab/projectile` with Earth, Moon, Mars, Jupiter, and custom gravity environments, synchronized controls, true-scale SVG canvas, playback timeline, live telemetry, energy distribution, launch-vector aiming, and fullscreen mode.
-- All image preparation occurs locally on the user's device; Gemini multimodal recognition (Phase 05) is not yet implemented.
+**Phase 05 — Gemini-Powered Scientific Diagram Recognition** is complete.
+- Server-side `POST /api/analyze` route using the official `@google/genai` SDK, Zod output validation, independent JPEG dimension validation, and best-effort rate limiting.
+- Pure SI unit normalization (`km/h`, `cm/s`, `mm`, `cm`, `km`, `rad`, `g`, `cm/s²`), parameter provenance badges (`Detected`, `Inferred`, `Suggested`, `Uncertain`, `Missing`, `Edited`), editable review workspace, and atomic `LOAD_EXPERIMENT` handoff to `/lab/projectile`.
+- Requires server-side `GEMINI_API_KEY` and `GEMINI_MODEL` only for diagram analysis; homepage, local scanner prep, and manual lab work without credentials.
 
 ## Technology Stack
 
