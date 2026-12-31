@@ -92,11 +92,12 @@ describe("tutor schemas and /api/tutor route", () => {
     expect(quota.message).not.toContain("secret");
 
     const auth = mapTutorProviderError({ status: 403, message: "API key invalid AIza123" });
-    expect(auth.code).toBe("PROVIDER_AUTH");
+    expect(auth.code).toBe("CONFIGURATION_ERROR");
     expect(auth.message).not.toContain("AIza123");
 
     const timeout = mapTutorProviderError({ name: "AbortError", message: "aborted" });
     expect(timeout.status).toBe(504);
+    expect(timeout.code).toBe("PROVIDER_TIMEOUT");
   });
 
   it("returns 400 for malformed JSON", async () => {
@@ -127,6 +128,8 @@ describe("tutor schemas and /api/tutor route", () => {
         validationMs: 2,
         lab: "projectile",
         hasExperiment: false,
+        groundedCount: 0,
+        unitContradictions: 0,
       },
     });
 
@@ -147,7 +150,14 @@ describe("tutor schemas and /api/tutor route", () => {
         experiment: null,
         followUpQuestions: [],
       },
-      diagnostics: { providerMs: 10, validationMs: 1, lab: "projectile", hasExperiment: false },
+      diagnostics: {
+        providerMs: 10,
+        validationMs: 1,
+        lab: "projectile",
+        hasExperiment: false,
+        groundedCount: 0,
+        unitContradictions: 0,
+      },
     });
 
     let lastStatus = 200;
