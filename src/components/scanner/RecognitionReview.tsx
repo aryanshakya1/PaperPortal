@@ -18,6 +18,7 @@ import {
   type ProjectileParameters,
 } from "@/lib/physics";
 import { validatePendulumParameters } from "@/lib/physics/pendulum";
+import { validateSpringParameters } from "@/lib/physics/spring";
 import type { PreparedSketch } from "@/lib/scanner";
 import {
   buildLabTransferQuery,
@@ -25,8 +26,10 @@ import {
   type ParameterKey,
   type ParameterSource,
   type PendulumParameterKey,
+  type SpringParameterKey,
 } from "@/lib/recognition";
 import { buildPendulumTransferQuery } from "@/lib/recognition/pendulum-transfer";
+import { buildSpringTransferQuery } from "@/lib/recognition/spring-transfer";
 
 const FIELD_ORDER: readonly ParameterKey[] = [
   "initialVelocity",
@@ -41,6 +44,14 @@ const PENDULUM_FIELD_ORDER: readonly PendulumParameterKey[] = [
   "releaseAngle",
   "mass",
   "gravity",
+];
+
+const SPRING_FIELD_ORDER: readonly SpringParameterKey[] = [
+  "mass",
+  "springConstant",
+  "initialDisplacement",
+  "initialVelocity",
+  "dampingCoefficient",
 ];
 
 function formatInitialDraft(value: number | null): string {
@@ -204,6 +215,78 @@ export function RecognitionReview({
     router.push(`/lab/pendulum?${query}`);
   };
 
+  const isSpring =
+    recognition.classification === "spring_mass" &&
+    Boolean(recognition.springParameters);
+
+  const [springDrafts, setSpringDrafts] = useState<Record<SpringParameterKey, string>>(() => ({
+    mass: formatInitialDraft(recognition.springParameters?.mass.value ?? null),
+    springConstant: formatInitialDraft(recognition.springParameters?.springConstant.value ?? null),
+    initialDisplacement: formatInitialDraft(recognition.springParameters?.initialDisplacement.value ?? null),
+    initialVelocity: formatInitialDraft(recognition.springParameters?.initialVelocity.value ?? null),
+    dampingCoefficient: formatInitialDraft(recognition.springParameters?.dampingCoefficient.value ?? null),
+  }));
+
+  const [springSources, setSpringSources] = useState<Record<SpringParameterKey, ParameterSource>>(() => ({
+    mass: recognition.springParameters?.mass.source ?? "suggested",
+    springConstant: recognition.springParameters?.springConstant.source ?? "suggested",
+    initialDisplacement: recognition.springParameters?.initialDisplacement.source ?? "suggested",
+    initialVelocity: recognition.springParameters?.initialVelocity.source ?? "suggested",
+    dampingCoefficient: recognition.springParameters?.dampingCoefficient.source ?? "suggested",
+  }));
+
+  const [springConfirmed, setSpringConfirmed] = useState<Partial<Record<SpringParameterKey, boolean>>>({});
+
+  const springValidation = useMemo(() => {
+    const numOrNaN = (s: string) => (s.trim() === "" ? NaN : Number(s));
+    return validateSpringParameters({
+      mass: numOrNaN(springDrafts.mass),
+      springConstant: numOrNaN(springDrafts.springConstant),
+      initialDisplacement: numOrNaN(springDrafts.initialDisplacement),
+      initialVelocity: numOrNaN(springDrafts.initialVelocity),
+      dampingCoefficient: numOrNaN(springDrafts.dampingCoefficient),
+    });
+  }, [springDrafts]);
+
+  const springFieldErrors = useMemo(() => {
+    const map: Partial<Record<SpringParameterKey, string>> = {};
+    if (!springValidation.success) {
+      for (const err of springValidation.errors) {
+        map[err.field as SpringParameterKey] = err.message;
+      }
+    }
+    return map;
+  }, [springValidation]);
+
+  const springUnconfirmed = SPRING_FIELD_ORDER.some(
+    (key) => springSources[key] === "uncertain" && !springConfirmed[key]
+  );
+
+  const canOpenSpring = springValidation.success && !springUnconfirmed;
+
+  const handleSpringFieldChange = (key: SpringParameterKey, nextValue: string) => {
+    setSpringDrafts((prev) => ({ ...prev, [key]: nextValue }));
+    setSpringSources((prev) => ({ ...prev, [key]: nextValue.trim() === "" ? "missing" : "edited" }));
+    setSpringConfirmed((prev) => ({ ...prev, [key]: true }));
+  };
+
+  const handleSpringConfirm = (key: SpringParameterKey) => {
+    setSpringConfirmed((prev) => ({ ...prev, [key]: true }));
+    setSpringSources((prev) => ({
+      ...prev,
+      [key]: prev[key] === "uncertain" ? "edited" : prev[key],
+    }));
+  };
+
+  const handleOpenSpring = () => {
+    if (!springValidation.success || springUnconfirmed) return;
+    const query = buildSpringTransferQuery(
+      springValidation.data,
+      prepared.source === "sample" ? "sample" : "scan"
+    );
+    router.push(`/lab/spring?${query}`);
+  };
+
   const handlePresetGravity = (presetKey: "earth" | "moon" | "mars" | "jupiter") => {
     const g = GRAVITY_PRESETS[presetKey].gravity;
     if (isPendulum) {
@@ -352,29 +435,77 @@ export function RecognitionReview({
             </div>
           )}
 
-          {/* Quick gravity preset chips */}
-          <div>
-            <p className="mb-1.5 text-[11px] font-medium text-[var(--text-secondary)]">
-              Quick gravity presets
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {(["earth", "moon", "mars", "jupiter"] as const).map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => handlePresetGravity(preset)}
-                  className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-blue-300 hover:bg-[var(--accent-soft)]"
-                >
-                  {GRAVITY_PRESETS[preset].name} ({GRAVITY_PRESETS[preset].gravity})
-                </button>
-              ))}
+          {/* Quick gravity preset chips (projectile & pendulum only — not horizontal spring) */}
+          {!isSpring && (
+            <div>
+              <p className="mb-1.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                Quick gravity presets
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {(["earth", "moon", "mars", "jupiter"] as const).map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => handlePresetGravity(preset)}
+                    className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-blue-300 hover:bg-[var(--accent-soft)]"
+                  >
+                    {GRAVITY_PRESETS[preset].name} ({GRAVITY_PRESETS[preset].gravity})
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Right: editable scientific parameters */}
         <div className="flex flex-col gap-3 lg:col-span-7">
-          {isPendulum && recognition.pendulumParameters ? (
+          {isSpring && recognition.springParameters ? (
+            <>
+              {SPRING_FIELD_ORDER.map((key) => {
+                const param = recognition.springParameters![key];
+                const issue =
+                  springFieldErrors[key] ??
+                  (springSources[key] === "uncertain" && !springConfirmed[key]
+                    ? param.issue
+                    : null);
+
+                return (
+                  <ParameterReviewField
+                    key={key}
+                    fieldKey={key}
+                    label={param.label}
+                    unit={param.targetUnit}
+                    draftValue={springDrafts[key]}
+                    source={springSources[key]}
+                    note={param.note}
+                    issue={issue}
+                    confirmed={Boolean(springConfirmed[key])}
+                    needsConfirmation={springSources[key] === "uncertain"}
+                    onChange={(val) => handleSpringFieldChange(key, val)}
+                    onConfirm={() => handleSpringConfirm(key)}
+                  />
+                );
+              })}
+
+              <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-[var(--text-secondary)]">
+                  {canOpenSpring
+                    ? "Spring-mass parameters are validated and ready to simulate."
+                    : "Resolve or confirm highlighted fields to open the spring lab."}
+                </p>
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={handleOpenSpring}
+                  disabled={!canOpenSpring}
+                  className="shrink-0"
+                >
+                  Open spring lab
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
+            </>
+          ) : isPendulum && recognition.pendulumParameters ? (
             <>
               {PENDULUM_FIELD_ORDER.map((key) => {
                 const param = recognition.pendulumParameters![key];

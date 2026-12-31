@@ -5,6 +5,7 @@ export type {
   NormalizedParameter,
   NormalizedPendulumParameter,
   NormalizedRecognition,
+  NormalizedSpringParameter,
   ParameterKey,
   ParameterSource,
   PendulumParameterKey,
@@ -12,6 +13,7 @@ export type {
   RecognitionStatus,
   RecognizedEnvironment,
   RecognizedMeasurement,
+  SpringParameterKey,
   SupportedClassification,
 } from "./types";
 

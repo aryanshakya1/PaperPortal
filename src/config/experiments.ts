@@ -35,9 +35,10 @@ export const EXPERIMENTS: ExperimentMeta[] = [
     id: "spring",
     title: "Spring-Mass System",
     description:
-      "Explore the relationship between force, mass and displacement.",
-    concepts: ["Hooke's law", "Harmonic motion"],
-    status: "upcoming",
-    statusLabel: "Coming soon",
+      "Explore Hooke's law, viscous damping regimes and phase space.",
+    concepts: ["Hooke's law", "Harmonic motion", "Damping"],
+    status: "preview",
+    statusLabel: "Interactive lab",
+    href: "/lab/spring",
   },
 ];

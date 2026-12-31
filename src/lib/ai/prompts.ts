@@ -14,7 +14,8 @@ Supported classifications:
 - "vertical_launch": object launched vertically upward.
 - "free_fall": object dropped vertically from rest.
 - "simple_pendulum": an ideal single bob suspended on a fixed string/rod swinging under gravity (no damping, no driving force, not a double pendulum).
-- "unsupported": a recognizable physics diagram outside projectile motion, free fall, and simple pendulum (e.g., spring-mass, double pendulum, damped/driven pendulum, circuit, optics, incline).
+- "spring_mass": a horizontal ideal linear spring-mass-damper oscillator on a frictionless surface (single mass, single spring, optional viscous damper in parallel, no driving force).
+- "unsupported": a recognizable physics diagram outside projectile motion, free fall, simple pendulum, and horizontal spring-mass (e.g., vertical spring, nonlinear spring, driven/coupled oscillator, double pendulum, damped/driven pendulum, circuit, optics, incline).
 - "unrelated": not a physics diagram.
 - "ambiguous": cannot be interpreted reliably.
 
@@ -32,7 +33,16 @@ Extraction rules:
    - Put gravitational acceleration (g) into "gravity".
    - Leave "initialVelocity" and "initialHeight" missing.
    - If a diagram shows a double pendulum, damping, driving force, or explicit nonzero initial angular velocity, classify as "unsupported" or add a clear warning.
-4. Distinguish the mass unit "g" (grams) from gravitational acceleration symbol "g".
+4. For spring_mass:
+   - Put mass (m, mass) into "mass".
+   - Put spring constant/stiffness (k) into "springConstant" (preserve units like "N/m", "N/cm", "kN/m").
+   - Put signed initial displacement from equilibrium (x, x0, x₀, Δx, extension/compression) into "initialDisplacement" (positive right/extension, negative left/compression when clear).
+   - Put initial velocity (v0, v₀) into "initialVelocity".
+   - Put viscous damping coefficient (c, b) into "dampingCoefficient" (units like "N·s/m" or "kg/s").
+   - Leave "launchAngle", "initialHeight", "gravity", and "length" missing.
+   - Do NOT confuse spring natural length with displacement. Do NOT infer damping when absent.
+   - If vertical spring, nonlinear spring, driving force, coupled oscillators, or multiple masses are shown, classify as "unsupported".
+5. Distinguish the mass unit "g" (grams) from gravitational acceleration symbol "g".
 5. Do NOT invent missing numerical values. If a value is absent, set value: null, unit: null, status: "missing", evidence: null.
 6. If Earth gravity (9.81) or mass (1 kg) is NOT explicitly written in the image, mark it "missing" — do NOT claim it was detected.
 7. Only mark status "inferred" when strongly justified by explicit written context:

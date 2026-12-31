@@ -1,6 +1,7 @@
 import type { EnvironmentId } from "@/lib/lab/projectile-lab";
 import type { ProjectileParameters } from "@/lib/physics";
 import type { PendulumParameters } from "@/lib/physics/pendulum";
+import type { SpringParameters } from "@/lib/physics/spring";
 
 export type RecognitionStatus = "detected" | "inferred" | "missing" | "uncertain";
 
@@ -19,6 +20,7 @@ export type ExperimentClassification =
   | "vertical_launch"
   | "free_fall"
   | "simple_pendulum"
+  | "spring_mass"
   | "unsupported"
   | "unrelated"
   | "ambiguous";
@@ -29,9 +31,11 @@ export type SupportedClassification =
   | "horizontal_launch"
   | "vertical_launch"
   | "free_fall"
-  | "simple_pendulum";
+  | "simple_pendulum"
+  | "spring_mass";
 
 export type PendulumParameterKey = Exclude<keyof PendulumParameters, "initialAngularVelocity">;
+export type SpringParameterKey = keyof SpringParameters;
 
 export type RecognizedEnvironment = "earth" | "moon" | "mars" | "jupiter" | "unknown";
 
@@ -51,6 +55,9 @@ export interface RawDiagramRecognition {
     readonly gravity: RecognizedMeasurement;
     readonly mass: RecognizedMeasurement;
     readonly length?: RecognizedMeasurement;
+    readonly springConstant?: RecognizedMeasurement;
+    readonly initialDisplacement?: RecognizedMeasurement;
+    readonly dampingCoefficient?: RecognizedMeasurement;
   };
   readonly environment: RecognizedEnvironment;
   readonly warnings: readonly string[];
@@ -95,6 +102,21 @@ export interface NormalizedPendulumParameter {
   readonly requiresConfirmation: boolean;
 }
 
+export interface NormalizedSpringParameter {
+  readonly key: SpringParameterKey;
+  readonly label: string;
+  readonly targetUnit: string;
+  readonly value: number | null;
+  readonly source: ParameterSource;
+  readonly originalValue: number | null;
+  readonly originalUnit: string | null;
+  readonly evidence: string | null;
+  readonly converted: boolean;
+  readonly note: string | null;
+  readonly issue: string | null;
+  readonly requiresConfirmation: boolean;
+}
+
 export interface NormalizedRecognition {
   readonly classification: ExperimentClassification;
   readonly isSupported: boolean;
@@ -103,6 +125,7 @@ export interface NormalizedRecognition {
   readonly recognizedEnvironment: RecognizedEnvironment;
   readonly parameters: Readonly<Record<ParameterKey, NormalizedParameter>>;
   readonly pendulumParameters?: Readonly<Record<PendulumParameterKey, NormalizedPendulumParameter>>;
+  readonly springParameters?: Readonly<Record<SpringParameterKey, NormalizedSpringParameter>>;
   readonly warnings: readonly string[];
   readonly summary: string;
 }
@@ -131,6 +154,7 @@ export const SUPPORTED_CLASSIFICATIONS: readonly SupportedClassification[] = [
   "vertical_launch",
   "free_fall",
   "simple_pendulum",
+  "spring_mass",
 ];
 
 export function isSupportedClassification(
@@ -153,6 +177,8 @@ export function getExperimentTitle(classification: ExperimentClassification): st
       return "Free Fall";
     case "simple_pendulum":
       return "Simple Pendulum";
+    case "spring_mass":
+      return "Spring-Mass System";
     case "unsupported":
       return "Unsupported Experiment";
     case "unrelated":

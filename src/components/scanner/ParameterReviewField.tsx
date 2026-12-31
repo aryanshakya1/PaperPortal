@@ -3,14 +3,16 @@
 import { Check } from "lucide-react";
 import { PROJECTILE_BOUNDS } from "@/lib/physics";
 import { PENDULUM_BOUNDS } from "@/lib/physics/pendulum";
+import { SPRING_BOUNDS } from "@/lib/physics/spring";
 import type {
   ParameterKey,
   ParameterSource,
   PendulumParameterKey,
+  SpringParameterKey,
 } from "@/lib/recognition/types";
 import { ParameterSourceBadge } from "@/components/scanner/ParameterSourceBadge";
 
-type ReviewFieldKey = ParameterKey | PendulumParameterKey;
+type ReviewFieldKey = ParameterKey | PendulumParameterKey | SpringParameterKey;
 
 interface ParameterReviewFieldProps {
   readonly fieldKey: ReviewFieldKey;
@@ -29,6 +31,13 @@ interface ParameterReviewFieldProps {
 function getBounds(fieldKey: ReviewFieldKey): { min: number; max: number } {
   if (fieldKey === "length" || fieldKey === "releaseAngle") {
     return PENDULUM_BOUNDS[fieldKey];
+  }
+  if (
+    fieldKey === "springConstant" ||
+    fieldKey === "initialDisplacement" ||
+    fieldKey === "dampingCoefficient"
+  ) {
+    return SPRING_BOUNDS[fieldKey];
   }
   return PROJECTILE_BOUNDS[fieldKey];
 }

@@ -8,6 +8,10 @@ import {
   DEFAULT_PENDULUM_PARAMETERS,
   PENDULUM_BOUNDS,
 } from "@/lib/physics/pendulum";
+import {
+  DEFAULT_SPRING_PARAMETERS,
+  SPRING_BOUNDS,
+} from "@/lib/physics/spring";
 import type { EnvironmentId } from "@/lib/lab/projectile-lab";
 import {
   getExperimentTitle,
@@ -15,11 +19,13 @@ import {
   type NormalizedParameter,
   type NormalizedPendulumParameter,
   type NormalizedRecognition,
+  type NormalizedSpringParameter,
   type ParameterKey,
   type ParameterSource,
   type PendulumParameterKey,
   type RawDiagramRecognition,
   type RecognizedMeasurement,
+  type SpringParameterKey,
 } from "./types";
 import { normalizeMeasurementUnit } from "./units";
 
@@ -268,6 +274,232 @@ function normalizePendulumParameters(
   return { length, releaseAngle, mass, gravity };
 }
 
+function normalizeSpringConstant(value: number, unit: string | null): { ok: true; value: number; unit: string; converted: boolean } | { ok: false; reason: string } {
+  if (!unit) return { ok: false, reason: "Unit is missing. Use N/m, N/cm, or kN/m." };
+  const u = unit.trim().toLowerCase().replace(/\s+/g, "");
+  if (u === "n/m" || u === "nm-1" || u === "nm^-1") return { ok: true, value, unit: "N/m", converted: false };
+  if (u === "n/cm") return { ok: true, value: value * 100, unit: "N/cm", converted: true };
+  if (u === "kn/m") return { ok: true, value: value * 1000, unit: "kN/m", converted: true };
+  return { ok: false, reason: `Unsupported stiffness unit "${unit}". Use N/m, N/cm, or kN/m.` };
+}
+
+function normalizeDampingCoeff(value: number, unit: string | null): { ok: true; value: number; unit: string; converted: boolean } | { ok: false; reason: string } {
+  if (!unit) return { ok: false, reason: "Unit is missing. Use N·s/m or kg/s." };
+  const u = unit.trim().toLowerCase().replaceAll("·", "").replaceAll("*", "").replaceAll(".", "").replace(/\s+/g, "");
+  if (u === "ns/m" || u === "kg/s" || u === "kgs-1") return { ok: true, value, unit: unit.trim(), converted: false };
+  return { ok: false, reason: `Unsupported damping unit "${unit}". Use N·s/m or kg/s.` };
+}
+
+function normalizeSpringParameters(
+  raw: RawDiagramRecognition
+): Readonly<Record<SpringParameterKey, NormalizedSpringParameter>> {
+  const missingMeas: RecognizedMeasurement = { value: null, unit: null, status: "missing", evidence: null };
+
+  const makeBasic = (
+    key: "mass" | "initialDisplacement" | "initialVelocity",
+    label: string,
+    targetUnit: string,
+    meas: RecognizedMeasurement,
+    unitKey: ParameterKey,
+    defaultVal: number,
+    defaultNote: string
+  ): NormalizedSpringParameter => {
+    if (meas.value === null || meas.status === "missing") {
+      return {
+        key,
+        label,
+        targetUnit,
+        value: defaultVal,
+        source: "suggested",
+        originalValue: null,
+        originalUnit: null,
+        evidence: null,
+        converted: false,
+        note: defaultNote,
+        issue: null,
+        requiresConfirmation: false,
+      };
+    }
+    const conv = normalizeMeasurementUnit(unitKey, meas.value, meas.unit);
+    if (!conv.success) {
+      return {
+        key,
+        label,
+        targetUnit,
+        value: null,
+        source: "uncertain",
+        originalValue: meas.value,
+        originalUnit: meas.unit,
+        evidence: meas.evidence,
+        converted: false,
+        note: meas.unit ? `Original measurement: ${meas.value} ${meas.unit}` : null,
+        issue: conv.reason,
+        requiresConfirmation: true,
+      };
+    }
+    const bounds = SPRING_BOUNDS[key];
+    const boundsIssue =
+      !Number.isFinite(conv.normalizedValue) ||
+      conv.normalizedValue < bounds.min ||
+      conv.normalizedValue > bounds.max
+        ? `Out of supported range (${bounds.min}–${bounds.max} ${bounds.unit}).`
+        : null;
+    const source: ParameterSource = meas.status === "uncertain" ? "uncertain" : meas.status;
+    return {
+      key,
+      label,
+      targetUnit,
+      value: conv.normalizedValue,
+      source,
+      originalValue: meas.value,
+      originalUnit: conv.canonicalOriginalUnit,
+      evidence: meas.evidence,
+      converted: conv.converted,
+      note: conv.converted ? `Original measurement: ${meas.value} ${conv.canonicalOriginalUnit}` : null,
+      issue: boundsIssue ?? (source === "uncertain" ? "Please confirm this uncertain reading." : null),
+      requiresConfirmation: boundsIssue !== null || source === "uncertain",
+    };
+  };
+
+  const mass = makeBasic("mass", "Mass", "kg", raw.parameters.mass, "mass", DEFAULT_SPRING_PARAMETERS.mass, "1 kg is suggested because no mass was labeled.");
+  const initialDisplacement = makeBasic(
+    "initialDisplacement",
+    "Initial displacement",
+    "m",
+    raw.parameters.initialDisplacement ?? missingMeas,
+    "initialHeight",
+    DEFAULT_SPRING_PARAMETERS.initialDisplacement,
+    "0.20 m is suggested because no initial displacement was labeled."
+  );
+  const initialVelocity = makeBasic(
+    "initialVelocity",
+    "Initial velocity",
+    "m/s",
+    raw.parameters.initialVelocity,
+    "initialVelocity",
+    DEFAULT_SPRING_PARAMETERS.initialVelocity,
+    "0 m/s is suggested assuming release from rest."
+  );
+
+  // Spring constant k
+  const rawK = raw.parameters.springConstant ?? missingMeas;
+  let springConstant: NormalizedSpringParameter;
+  if (rawK.value === null || rawK.status === "missing") {
+    springConstant = {
+      key: "springConstant",
+      label: "Spring constant",
+      targetUnit: "N/m",
+      value: DEFAULT_SPRING_PARAMETERS.springConstant,
+      source: "suggested",
+      originalValue: null,
+      originalUnit: null,
+      evidence: null,
+      converted: false,
+      note: "20 N/m is suggested because no spring constant was labeled.",
+      issue: null,
+      requiresConfirmation: false,
+    };
+  } else {
+    const kConv = normalizeSpringConstant(rawK.value, rawK.unit);
+    if (!kConv.ok) {
+      springConstant = {
+        key: "springConstant",
+        label: "Spring constant",
+        targetUnit: "N/m",
+        value: null,
+        source: "uncertain",
+        originalValue: rawK.value,
+        originalUnit: rawK.unit,
+        evidence: rawK.evidence,
+        converted: false,
+        note: null,
+        issue: kConv.reason,
+        requiresConfirmation: true,
+      };
+    } else {
+      const b = SPRING_BOUNDS.springConstant;
+      const bi =
+        !Number.isFinite(kConv.value) || kConv.value < b.min || kConv.value > b.max
+          ? `Out of supported range (${b.min}–${b.max} ${b.unit}).`
+          : null;
+      springConstant = {
+        key: "springConstant",
+        label: "Spring constant",
+        targetUnit: "N/m",
+        value: kConv.value,
+        source: rawK.status === "uncertain" ? "uncertain" : rawK.status,
+        originalValue: rawK.value,
+        originalUnit: kConv.unit,
+        evidence: rawK.evidence,
+        converted: kConv.converted,
+        note: kConv.converted ? `Original measurement: ${rawK.value} ${kConv.unit}` : null,
+        issue: bi,
+        requiresConfirmation: bi !== null || rawK.status === "uncertain",
+      };
+    }
+  }
+
+  // Damping coefficient c
+  const rawC = raw.parameters.dampingCoefficient ?? missingMeas;
+  let dampingCoefficient: NormalizedSpringParameter;
+  if (rawC.value === null || rawC.status === "missing") {
+    dampingCoefficient = {
+      key: "dampingCoefficient",
+      label: "Damping coefficient",
+      targetUnit: "N·s/m",
+      value: DEFAULT_SPRING_PARAMETERS.dampingCoefficient,
+      source: "suggested",
+      originalValue: null,
+      originalUnit: null,
+      evidence: null,
+      converted: false,
+      note: "0 N·s/m (undamped) is suggested because no damping was labeled.",
+      issue: null,
+      requiresConfirmation: false,
+    };
+  } else {
+    const cConv = normalizeDampingCoeff(rawC.value, rawC.unit);
+    if (!cConv.ok) {
+      dampingCoefficient = {
+        key: "dampingCoefficient",
+        label: "Damping coefficient",
+        targetUnit: "N·s/m",
+        value: null,
+        source: "uncertain",
+        originalValue: rawC.value,
+        originalUnit: rawC.unit,
+        evidence: rawC.evidence,
+        converted: false,
+        note: null,
+        issue: cConv.reason,
+        requiresConfirmation: true,
+      };
+    } else {
+      const b = SPRING_BOUNDS.dampingCoefficient;
+      const bi =
+        !Number.isFinite(cConv.value) || cConv.value < b.min || cConv.value > b.max
+          ? `Out of supported range (${b.min}–${b.max} ${b.unit}).`
+          : null;
+      dampingCoefficient = {
+        key: "dampingCoefficient",
+        label: "Damping coefficient",
+        targetUnit: "N·s/m",
+        value: cConv.value,
+        source: rawC.status === "uncertain" ? "uncertain" : rawC.status,
+        originalValue: rawC.value,
+        originalUnit: cConv.unit,
+        evidence: rawC.evidence,
+        converted: cConv.converted,
+        note: null,
+        issue: bi,
+        requiresConfirmation: bi !== null || rawC.status === "uncertain",
+      };
+    }
+  }
+
+  return { mass, springConstant, initialDisplacement, initialVelocity, dampingCoefficient };
+}
+
 /**
  * Converts a validated raw Gemini extraction into a scientifically normalized,
  * provenance-tracked configuration ready for human review.
@@ -278,6 +510,27 @@ export function normalizeDiagramRecognition(
 ): NormalizedRecognition {
   const warnings = [...raw.warnings];
   const isSupported = isSupportedClassification(raw.classification);
+
+  if (raw.classification === "spring_mass") {
+    const springParameters = normalizeSpringParameters(raw);
+    return {
+      classification: raw.classification,
+      isSupported: true,
+      experimentTitle: getExperimentTitle(raw.classification),
+      environment: "earth",
+      recognizedEnvironment: raw.environment,
+      parameters: {
+        initialVelocity: normalizeSingleMeasurement("initialVelocity", raw.parameters.initialVelocity),
+        launchAngle: normalizeSingleMeasurement("launchAngle", raw.parameters.launchAngle),
+        initialHeight: normalizeSingleMeasurement("initialHeight", raw.parameters.initialHeight),
+        gravity: normalizeSingleMeasurement("gravity", raw.parameters.gravity),
+        mass: normalizeSingleMeasurement("mass", raw.parameters.mass),
+      },
+      springParameters,
+      warnings,
+      summary: raw.summary,
+    };
+  }
 
   if (raw.classification === "simple_pendulum") {
     const pendulumParameters = normalizePendulumParameters(raw, warnings);

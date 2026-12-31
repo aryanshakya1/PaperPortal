@@ -78,7 +78,7 @@ export function ScannerTips() {
         </div>
 
         <p className="mt-3 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-          Supported formats: JPEG, PNG, WebP (up to 10 MB, 24 MP max). Supports projectile motion, elevated launches, free fall, and simple pendulums.
+          Supported formats: JPEG, PNG, WebP (up to 10 MB, 24 MP max). Supports projectile motion, free fall, simple pendulums, and horizontal spring-mass systems.
         </p>
       </div>
     </aside>

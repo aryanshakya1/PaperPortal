@@ -4,7 +4,9 @@ export interface SampleSketchConfig {
     | "elevated-launch"
     | "free-fall"
     | "simple-pendulum"
-    | "long-pendulum";
+    | "long-pendulum"
+    | "spring-shm"
+    | "spring-damped";
   readonly title: string;
   readonly description: string;
   readonly imagePath: string;
@@ -57,5 +59,21 @@ export const SAMPLE_SKETCHES: readonly SampleSketchConfig[] = [
     imagePath: "/samples/long-pendulum.png",
     fileName: "long-pendulum.png",
     labelsSummary: "L = 200 cm · θ = 45° · m = 1 kg",
+  },
+  {
+    id: "spring-shm",
+    title: "Spring-Mass (SHM)",
+    description: "Horizontal spring stretched right from rest with mass in grams and displacement in cm.",
+    imagePath: "/samples/spring-shm.png",
+    fileName: "spring-shm.png",
+    labelsSummary: "m = 500 g · k = 20 N/m · x₀ = +20 cm · v₀ = 0 m/s",
+  },
+  {
+    id: "spring-damped",
+    title: "Damped Spring-Mass",
+    description: "Spring and parallel viscous damper compressed left from equilibrium.",
+    imagePath: "/samples/spring-damped.png",
+    fileName: "spring-damped.png",
+    labelsSummary: "m = 1 kg · k = 25 N/m · x₀ = −15 cm · c = 2 N·s/m",
   },
 ] as const;
