@@ -74,10 +74,10 @@ export function evaluateSpringState(
     }
   }
 
-  const springForce = -k * x;
-  const dampingForce = -c * v;
-  const netForce = springForce + dampingForce;
-  const acceleration = netForce / m;
+  const springForce = x === 0 ? 0 : -k * x;
+  const dampingForce = v === 0 || c === 0 ? 0 : -c * v;
+  const netForce = springForce + dampingForce === 0 ? 0 : springForce + dampingForce;
+  const acceleration = netForce === 0 ? 0 : netForce / m;
 
   const kinetic = 0.5 * m * v * v;
   const potential = 0.5 * k * x * x;
