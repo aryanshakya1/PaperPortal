@@ -35,6 +35,9 @@ import { CompareWorldsWorkspace } from "@/components/lab/compare/CompareWorldsWo
 import { ScientificGraphsWorkspace } from "@/components/lab/graphs/ScientificGraphsWorkspace";
 import { EquationInspector } from "@/components/lab/equations/EquationInspector";
 import { PhysicsDiscoveries } from "@/components/lab/discoveries/PhysicsDiscoveries";
+import { TutorPanel } from "@/components/tutor/TutorPanel";
+import { useTutor } from "@/hooks/useTutor";
+import type { ProjectileTutorSnapshot, ValidatedExperimentAction } from "@/lib/tutor/types";
 
 type WorkspaceMode = "simulation" | "compare" | "graphs" | "equations";
 
@@ -284,6 +287,71 @@ export function ProjectileLabClient() {
     dispatch({ type: "RESET_PARAMETERS" });
   }, []);
 
+  const [tutorUndoState, setTutorUndoState] = useState<{
+    parameters: ProjectileParameters;
+    environment: EnvironmentId;
+  } | null>(null);
+
+  const tutorSnapshot: ProjectileTutorSnapshot = useMemo(
+    () => ({
+      lab: "projectile",
+      workspace: workspaceMode,
+      environment: state.environment,
+      parameters: state.parameters,
+      elapsedTime: state.elapsedTime,
+      playbackStatus: state.status,
+      activeDiscovery: activeDiscoveryId,
+    }),
+    [
+      workspaceMode,
+      state.environment,
+      state.parameters,
+      state.elapsedTime,
+      state.status,
+      activeDiscoveryId,
+    ]
+  );
+
+  const handleApplyTutorExperiment = useCallback(
+    (action: ValidatedExperimentAction) => {
+      if (action.patch.lab !== "projectile") return false;
+      setTutorUndoState({
+        parameters: state.parameters,
+        environment: state.environment,
+      });
+      setActiveDiscoveryId(null);
+      const nextEnvironment: EnvironmentId =
+        action.patch.nextEnvironment ??
+        (Math.abs(action.patch.nextParameters.gravity - state.parameters.gravity) > 1e-4
+          ? "custom"
+          : state.environment);
+      dispatch({
+        type: "LOAD_EXPERIMENT",
+        parameters: action.patch.nextParameters,
+        environment: nextEnvironment,
+      });
+      return true;
+    },
+    [state.parameters, state.environment]
+  );
+
+  const handleUndoTutorExperiment = useCallback(() => {
+    if (!tutorUndoState) return;
+    dispatch({
+      type: "LOAD_EXPERIMENT",
+      parameters: tutorUndoState.parameters,
+      environment: tutorUndoState.environment,
+    });
+    setTutorUndoState(null);
+  }, [tutorUndoState]);
+
+  const tutor = useTutor({
+    snapshot: tutorSnapshot,
+    onApplyExperiment: handleApplyTutorExperiment,
+    onUndoExperiment: handleUndoTutorExperiment,
+    canUndoExperiment: tutorUndoState !== null,
+  });
+
   return (
     <div
       ref={rootRef}
@@ -295,6 +363,8 @@ export function ProjectileLabClient() {
         isFullscreen={expandedActive}
         onToggleFullscreen={handleToggleFullscreen}
         onOpenHelp={() => setHelpOpen(true)}
+        onOpenTutor={tutor.toggle}
+        tutorOpen={tutor.isOpen}
       />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-4 sm:px-5 lg:px-6 lg:py-5">
@@ -541,6 +611,7 @@ export function ProjectileLabClient() {
       </main>
 
       <ModelAssumptionsModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <TutorPanel tutor={tutor} snapshot={tutorSnapshot} labLabel="Projectile Motion" />
     </div>
   );
 }

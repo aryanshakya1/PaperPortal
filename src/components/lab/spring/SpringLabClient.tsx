@@ -36,6 +36,9 @@ import { SpringGraphsWorkspace } from "./SpringGraphsWorkspace";
 import { SpringEquationInspector } from "./SpringEquationInspector";
 import { SpringDiscoveries } from "./SpringDiscoveries";
 import { SpringAssumptionsModal } from "./SpringAssumptionsModal";
+import { TutorPanel } from "@/components/tutor/TutorPanel";
+import { useTutor } from "@/hooks/useTutor";
+import type { SpringTutorSnapshot, ValidatedExperimentAction } from "@/lib/tutor/types";
 
 type WorkspaceMode = "simulation" | "compare" | "graphs" | "equations";
 
@@ -222,6 +225,50 @@ export function SpringLabClient() {
     />
   );
 
+  const [tutorUndoState, setTutorUndoState] = useState<SpringParameters | null>(null);
+
+  const tutorSnapshot: SpringTutorSnapshot = useMemo(
+    () => ({
+      lab: "spring",
+      workspace: workspaceMode,
+      parameters: state.parameters,
+      elapsedTime: state.elapsedTime,
+      playbackStatus: state.status,
+      activeDiscovery: activeDiscoveryId,
+    }),
+    [workspaceMode, state.parameters, state.elapsedTime, state.status, activeDiscoveryId]
+  );
+
+  const handleApplyTutorExperiment = useCallback(
+    (action: ValidatedExperimentAction) => {
+      if (action.patch.lab !== "spring") return false;
+      setTutorUndoState(state.parameters);
+      setActiveDiscoveryId(null);
+      dispatch({
+        type: "LOAD_EXPERIMENT",
+        parameters: action.patch.nextParameters,
+      });
+      return true;
+    },
+    [state.parameters]
+  );
+
+  const handleUndoTutorExperiment = useCallback(() => {
+    if (!tutorUndoState) return;
+    dispatch({
+      type: "LOAD_EXPERIMENT",
+      parameters: tutorUndoState,
+    });
+    setTutorUndoState(null);
+  }, [tutorUndoState]);
+
+  const tutor = useTutor({
+    snapshot: tutorSnapshot,
+    onApplyExperiment: handleApplyTutorExperiment,
+    onUndoExperiment: handleUndoTutorExperiment,
+    canUndoExperiment: tutorUndoState !== null,
+  });
+
   return (
     <div
       ref={rootRef}
@@ -234,6 +281,8 @@ export function SpringLabClient() {
         isFullscreen={expandedActive}
         onToggleFullscreen={handleToggleFullscreen}
         onOpenHelp={() => setHelpOpen(true)}
+        onOpenTutor={tutor.toggle}
+        tutorOpen={tutor.isOpen}
       />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-4 sm:px-5 lg:px-6 lg:py-5">
@@ -392,6 +441,7 @@ export function SpringLabClient() {
       </main>
 
       <SpringAssumptionsModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <TutorPanel tutor={tutor} snapshot={tutorSnapshot} labLabel="Spring-Mass Oscillator" />
     </div>
   );
 }

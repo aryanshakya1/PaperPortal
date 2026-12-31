@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, HelpCircle, Maximize2, Minimize2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, HelpCircle, Maximize2, Minimize2, Sparkles } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 
 interface LabHeaderProps {
@@ -9,6 +9,8 @@ interface LabHeaderProps {
   readonly isFullscreen: boolean;
   readonly onToggleFullscreen: () => void;
   readonly onOpenHelp: () => void;
+  readonly onOpenTutor?: () => void;
+  readonly tutorOpen?: boolean;
 }
 
 export function LabHeader({
@@ -16,6 +18,8 @@ export function LabHeader({
   isFullscreen,
   onToggleFullscreen,
   onOpenHelp,
+  onOpenTutor,
+  tutorOpen = false,
 }: LabHeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md">
@@ -45,6 +49,25 @@ export function LabHeader({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {onOpenTutor && (
+            <button
+              type="button"
+              onClick={onOpenTutor}
+              data-testid="open-tutor-button"
+              aria-pressed={tutorOpen}
+              aria-label="Open Ask PaperPortal AI physics tutor"
+              className={`inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:px-3 ${
+                tutorOpen
+                  ? "border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700"
+                  : "border-indigo-200 bg-indigo-50 text-indigo-700 hover:border-indigo-300 hover:bg-indigo-100"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Ask PaperPortal</span>
+              <span className="sm:hidden">Tutor</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onOpenHelp}

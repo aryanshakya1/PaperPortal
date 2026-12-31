@@ -35,6 +35,9 @@ import { PendulumCompareWorkspace } from "./PendulumCompareWorkspace";
 import { PendulumGraphsWorkspace } from "./PendulumGraphsWorkspace";
 import { PendulumEquationInspector } from "./PendulumEquationInspector";
 import { PendulumDiscoveries } from "./PendulumDiscoveries";
+import { TutorPanel } from "@/components/tutor/TutorPanel";
+import { useTutor } from "@/hooks/useTutor";
+import type { PendulumTutorSnapshot, ValidatedExperimentAction } from "@/lib/tutor/types";
 
 type WorkspaceMode = "simulation" | "compare" | "graphs" | "equations";
 
@@ -295,6 +298,77 @@ export function PendulumLabClient() {
     />
   );
 
+  const [tutorUndoState, setTutorUndoState] = useState<{
+    parameters: PendulumParameters;
+    environment: EnvironmentId;
+  } | null>(null);
+
+  const tutorSnapshot: PendulumTutorSnapshot = useMemo(
+    () => ({
+      lab: "pendulum",
+      workspace: workspaceMode,
+      environment: state.environment,
+      parameters: {
+        length: state.parameters.length,
+        releaseAngle: state.parameters.releaseAngle,
+        mass: state.parameters.mass,
+        gravity: state.parameters.gravity,
+        initialAngularVelocity: state.parameters.initialAngularVelocity ?? 0,
+      },
+      elapsedTime: state.elapsedTime,
+      playbackStatus: state.status,
+      activeDiscovery: activeDiscoveryId,
+    }),
+    [
+      workspaceMode,
+      state.environment,
+      state.parameters,
+      state.elapsedTime,
+      state.status,
+      activeDiscoveryId,
+    ]
+  );
+
+  const handleApplyTutorExperiment = useCallback(
+    (action: ValidatedExperimentAction) => {
+      if (action.patch.lab !== "pendulum") return false;
+      setTutorUndoState({
+        parameters: state.parameters,
+        environment: state.environment,
+      });
+      setActiveDiscoveryId(null);
+      const nextEnvironment: EnvironmentId =
+        action.patch.nextEnvironment ??
+        (Math.abs(action.patch.nextParameters.gravity - state.parameters.gravity) > 1e-4
+          ? "custom"
+          : state.environment);
+      dispatch({
+        type: "LOAD_EXPERIMENT",
+        parameters: action.patch.nextParameters,
+        environment: nextEnvironment,
+      });
+      return true;
+    },
+    [state.parameters, state.environment]
+  );
+
+  const handleUndoTutorExperiment = useCallback(() => {
+    if (!tutorUndoState) return;
+    dispatch({
+      type: "LOAD_EXPERIMENT",
+      parameters: tutorUndoState.parameters,
+      environment: tutorUndoState.environment,
+    });
+    setTutorUndoState(null);
+  }, [tutorUndoState]);
+
+  const tutor = useTutor({
+    snapshot: tutorSnapshot,
+    onApplyExperiment: handleApplyTutorExperiment,
+    onUndoExperiment: handleUndoTutorExperiment,
+    canUndoExperiment: tutorUndoState !== null,
+  });
+
   return (
     <div
       ref={rootRef}
@@ -307,6 +381,8 @@ export function PendulumLabClient() {
         isFullscreen={expandedActive}
         onToggleFullscreen={handleToggleFullscreen}
         onOpenHelp={() => setHelpOpen(true)}
+        onOpenTutor={tutor.toggle}
+        tutorOpen={tutor.isOpen}
       />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-4 sm:px-5 lg:px-6 lg:py-5">
@@ -445,6 +521,7 @@ export function PendulumLabClient() {
       </main>
 
       <PendulumAssumptionsModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <TutorPanel tutor={tutor} snapshot={tutorSnapshot} labLabel="Simple Pendulum" />
     </div>
   );
 }
