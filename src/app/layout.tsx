@@ -3,7 +3,7 @@ import "katex/dist/katex.min.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PaperPortal — Turn your sketches into simulations",
+  title: "PaperPortal — Turn Physics Sketches into Interactive Simulations",
   description:
     "PaperPortal is an interactive physics laboratory that transforms handwritten scientific diagrams and textbook illustrations into mathematically grounded simulations.",
   applicationName: "PaperPortal",
