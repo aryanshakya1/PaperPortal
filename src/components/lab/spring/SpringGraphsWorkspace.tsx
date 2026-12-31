@@ -161,9 +161,9 @@ export function SpringGraphsWorkspace({
                 <ReferenceLine x={t} stroke="#F97316" strokeWidth={2} />
                 <Tooltip formatter={(val, name) => [`${formatScientific(Number(val))} N`, String(name)]} labelFormatter={(l) => `t = ${formatScientific(Number(l))} s`} />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
-                <Line type="monotone" dataKey="springForce" name="Spring (Fₛ)" stroke="#38BDF8" strokeWidth={2} dot={false} isAnimationActive={false} />
-                <Line type="monotone" dataKey="dampingForce" name="Damping (F_d)" stroke="#A855F7" strokeWidth={1.8} strokeDasharray="5 3" dot={false} isAnimationActive={false} />
-                <Line type="monotone" dataKey="netForce" name="Net (Fₙₑₜ)" stroke="#F97316" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line type="monotone" dataKey="springForce" name="Spring force" stroke="#38BDF8" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line type="monotone" dataKey="dampingForce" name="Damping force" stroke="#A855F7" strokeWidth={1.8} strokeDasharray="5 3" dot={false} isAnimationActive={false} />
+                <Line type="monotone" dataKey="netForce" name="Net force" stroke="#F97316" strokeWidth={2} dot={false} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>

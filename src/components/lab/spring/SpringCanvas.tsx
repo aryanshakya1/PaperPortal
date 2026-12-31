@@ -247,10 +247,16 @@ export function SpringCanvas({
     display.dampingForceVector ||
     display.netForceVector;
 
-  // Damper cylinder geometry
+  // Damper cylinder geometry: keep rigid cylinder clear of the mass block even at max compression.
   const cylStart = wallX + 18;
-  const cylLen = Math.max(44, (equilibriumX - blockWidth / 2 - wallX) * 0.56);
-  const pistonX = Math.min(cylStart + cylLen - 6, Math.max(cylStart + 8, blockLeftX - (equilibriumX - blockWidth / 2 - (cylStart + cylLen * 0.5))));
+  const minBlockLeftX = equilibriumX - displacementDomain * pixelsPerMetre - blockWidth / 2;
+  const maxCylLen = Math.max(26, minBlockLeftX - cylStart - 12);
+  const cylLen = Math.min(maxCylLen, Math.max(36, (equilibriumX - blockWidth / 2 - wallX) * 0.52));
+  const rawPistonRatio = 0.5 + (blockCenterX - equilibriumX) / Math.max(80, displacementDomain * pixelsPerMetre * 2.2);
+  const pistonX = Math.min(
+    cylStart + cylLen - 6,
+    Math.max(cylStart + 6, cylStart + cylLen * rawPistonRatio)
+  );
 
   return (
     <div className="overflow-hidden rounded-[16px] border border-[#1E2D45] bg-[#0B1220] shadow-[0_18px_40px_-24px_rgba(15,23,42,0.5)]">
