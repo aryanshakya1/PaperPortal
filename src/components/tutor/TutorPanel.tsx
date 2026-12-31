@@ -123,12 +123,11 @@ export function TutorPanel({ tutor, snapshot, labLabel }: TutorPanelProps) {
             <div className="space-y-4">
               <div className="rounded-2xl border border-indigo-100 bg-white p-4">
                 <p className="text-sm font-semibold text-slate-900">
-                  Curious about what you see?
+                  Ask about your experiment
                 </p>
                 <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
-                  Ask about your exact simulation values, equations, graphs, or what would happen if
-                  you changed a parameter. PaperPortal answers using the live deterministic physics
-                  engine.
+                  I can explain what you&apos;re seeing, walk through the equations, or help you try
+                  a new experiment using the live physics engine.
                 </p>
               </div>
 

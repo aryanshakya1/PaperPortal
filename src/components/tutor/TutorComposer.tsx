@@ -80,8 +80,8 @@ export function TutorComposer({ isLoading, onSubmit, onCancel }: TutorComposerPr
           </button>
         )}
       </div>
-      <p className="mt-1.5 px-1 text-[10px] text-slate-400">
-        Grounded in the live physics engine. Press Enter to send, Shift+Enter for newline.
+      <p className="mt-1.5 px-1 text-[10px] leading-snug text-slate-500">
+        AI explanations may contain mistakes. Check numerical results against the simulation.
       </p>
     </form>
   );
