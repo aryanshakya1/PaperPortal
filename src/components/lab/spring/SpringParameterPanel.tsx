@@ -34,7 +34,7 @@ const FIELDS: readonly {
 const TOGGLES: readonly { key: keyof SpringDisplaySettings; label: string }[] = [
   { key: "velocityVector", label: "Velocity vector (v)" },
   { key: "springForceVector", label: "Spring force (Fₛ = −kx)" },
-  { key: "dampingForceVector", label: "Damping force (F_d = −cv)" },
+  { key: "dampingForceVector", label: "Damping force (−cv)" },
   { key: "netForceVector", label: "Net force (Fₙₑₜ)" },
   { key: "equilibriumMarker", label: "Equilibrium marker" },
   { key: "displacementAnnotation", label: "Displacement label" },
@@ -104,12 +104,18 @@ export function SpringParameterPanel({
         </span>
         <button
           type="button"
-          onClick={() => {
+          data-testid="spring-defaults"
+          onClick={(e) => {
+            e.preventDefault();
+            if (document.activeElement instanceof HTMLElement) {
+              document.activeElement.blur();
+            }
             setDrafts({});
-            updateErrors({});
+            setErrors({});
+            onValidationChange(false);
             onResetParameters();
           }}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)]"
+          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         >
           <RotateCcw className="h-3 w-3" aria-hidden="true" />
           Defaults

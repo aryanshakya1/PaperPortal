@@ -347,7 +347,7 @@ export function SpringCanvas({
               />
               <text
                 x={equilibriumX}
-                y={trackY + 49}
+                y={trackY + 52}
                 fill="#5EEAD4"
                 fontSize={layout.isMobile ? 10.5 : 11.5}
                 fontFamily="var(--font-mono)"
@@ -358,32 +358,52 @@ export function SpringCanvas({
             </g>
           )}
 
-          {/* Signed displacement measurement arrow */}
-          {display.displacementAnnotation && Math.abs(currentState.displacement) > 1e-3 && (
-            <g>
-              <line
-                x1={equilibriumX}
-                y1={trackY + 26}
-                x2={blockCenterX}
-                y2={trackY + 26}
-                stroke="#FDE68A"
-                strokeWidth="2"
-              />
+          {/* Signed displacement measurement arrow (collision-free placement) */}
+          {display.displacementAnnotation && Math.abs(currentState.displacement) > 1e-4 && (() => {
+            const spanPx = Math.abs(blockCenterX - equilibriumX);
+            const text = `${currentState.displacement >= 0 ? "+" : ""}${formatScientific(currentState.displacement, 2)} m`;
+            if (spanPx >= 32) {
+              return (
+                <g>
+                  <line
+                    x1={equilibriumX}
+                    y1={trackY + 26}
+                    x2={blockCenterX}
+                    y2={trackY + 26}
+                    stroke="#FDE68A"
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={(equilibriumX + blockCenterX) / 2}
+                    y={trackY + 20}
+                    fill="#FDE68A"
+                    fontSize={layout.isMobile ? 10 : 11}
+                    fontWeight="600"
+                    fontFamily="var(--font-mono)"
+                    textAnchor="middle"
+                    className="tabular-nums"
+                  >
+                    {text}
+                  </text>
+                </g>
+              );
+            }
+            // Small near-equilibrium displacement renders neatly at top-right to avoid colliding with x=0
+            return (
               <text
-                x={(equilibriumX + blockCenterX) / 2}
-                y={trackY + 42}
+                x={size.width - 14}
+                y={22}
                 fill="#FDE68A"
                 fontSize={layout.isMobile ? 10.5 : 11.5}
                 fontWeight="600"
                 fontFamily="var(--font-mono)"
-                textAnchor="middle"
+                textAnchor="end"
                 className="tabular-nums"
               >
-                {currentState.displacement >= 0 ? "+" : ""}
-                {formatScientific(currentState.displacement, 2)} m
+                x = {text}
               </text>
-            </g>
-          )}
+            );
+          })()}
 
           {/* Procedural helical spring */}
           <path
@@ -414,55 +434,34 @@ export function SpringCanvas({
             </g>
           )}
 
-          {/* Force & velocity vectors */}
-          {display.velocityVector &&
-            currentState.speed > 1e-3 &&
-            renderHorizontalArrow(
-              blockCenterX,
-              blockTopY - 22,
-              currentState.velocity * velocityScale,
-              "#FBBF24",
-              "v",
-              "vec-v",
-              size.width,
-              true
-            )}
-          {display.springForceVector &&
-            Math.abs(currentState.springForce) > 1e-4 &&
-            renderHorizontalArrow(
-              blockCenterX,
-              blockTopY - 42,
-              currentState.springForce * forceScale,
-              "#38BDF8",
-              "Fₛ",
-              "vec-fs",
-              size.width,
-              true
-            )}
-          {display.dampingForceVector &&
-            Math.abs(currentState.dampingForce) > 1e-4 &&
-            renderHorizontalArrow(
-              blockCenterX,
-              blockTopY - 60,
-              currentState.dampingForce * forceScale,
-              "#C084FC",
-              "F_d",
-              "vec-fd",
-              size.width,
-              true
-            )}
-          {display.netForceVector &&
-            Math.abs(currentState.netForce) > 1e-4 &&
-            renderHorizontalArrow(
-              blockCenterX,
-              blockTopY + blockHeight / 2,
-              currentState.netForce * forceScale,
-              "#FB923C",
-              "Fₙₑₜ",
-              "vec-fnet",
-              size.width,
-              true
-            )}
+          {/* Dynamic collision-free vector lanes stacked cleanly above the mass block */}
+          {(() => {
+            const lanes: { key: string; dx: number; color: string; label: string }[] = [];
+            if (display.velocityVector && currentState.speed > 1e-3) {
+              lanes.push({ key: "vec-v", dx: currentState.velocity * velocityScale, color: "#FBBF24", label: "v" });
+            }
+            if (display.springForceVector && Math.abs(currentState.springForce) > 1e-4) {
+              lanes.push({ key: "vec-fs", dx: currentState.springForce * forceScale, color: "#38BDF8", label: "Fₛ" });
+            }
+            if (display.dampingForceVector && Math.abs(currentState.dampingForce) > 1e-4) {
+              lanes.push({ key: "vec-fd", dx: currentState.dampingForce * forceScale, color: "#C084FC", label: "Fᵈ" });
+            }
+            if (display.netForceVector && Math.abs(currentState.netForce) > 1e-4) {
+              lanes.push({ key: "vec-fnet", dx: currentState.netForce * forceScale, color: "#FB923C", label: "Fₙₑₜ" });
+            }
+            return lanes.map((lane, idx) =>
+              renderHorizontalArrow(
+                blockCenterX,
+                blockTopY - 18 - idx * 21,
+                lane.dx,
+                lane.color,
+                lane.label,
+                lane.key,
+                size.width,
+                true
+              )
+            );
+          })()}
 
           {/* Draggable mass block */}
           <g
@@ -541,8 +540,8 @@ export function SpringCanvas({
           <div className="pointer-events-none absolute bottom-2 left-2.5 right-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-white/15 bg-[#0B1220]/85 px-3 py-1 text-[10px] text-slate-200 backdrop-blur-xs">
             {display.velocityVector && <span className="text-[#FDE68A]">v = velocity</span>}
             {display.springForceVector && <span className="text-[#7DD3FC]">Fₛ = −kx</span>}
-            {display.dampingForceVector && <span className="text-[#D8B4FE]">F_d = −cv</span>}
-            {display.netForceVector && <span className="text-[#FDBA74]">Fₙₑₜ = Fₛ + F_d</span>}
+            {display.dampingForceVector && <span className="text-[#D8B4FE]">F<sub>d</sub> = −cv</span>}
+            {display.netForceVector && <span className="text-[#FDBA74]">F<sub>net</sub> = F<sub>s</sub> + F<sub>d</sub></span>}
           </div>
         )}
       </div>

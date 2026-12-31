@@ -21,9 +21,12 @@ $$m\frac{d^2x}{dt^2} + c\frac{dx}{dt} + kx = 0$$
 
 ## Energy Accounting & Phase Space
 - `KE = ½mv²`, `PE = ½kx²`, `E_mech = KE + PE`, `E_diss = E₀ - E_mech`, `P_diss = cv²`.
-- Undamped mechanical energy conservation verified below `1e-8` relative error across 100 full periods.
-- Damped dissipation verified against an independent trapezoidal integral of `cv²`.
-- Phase space (`v` vs `x`): closed ellipse for undamped motion (`x² + v²/ω₀² = A²`), inward spiral toward `(0, 0)` under damping.
+- **Undamped energy conservation (100 full periods):** relative error strictly `< 1e-12` (verified in automated tests); phase-space ellipse `x² + v²/ω₀² = A²` satisfied to `10` decimals.
+- **Damped dissipation:** independently verified against a 2,000-step trapezoidal integral of `cv²`.
+- **Adaptive remaining-energy formatting (`formatEnergyPercent()`):** prevents small physically nonzero values from rounding to `0%` (`0.395% → 0.40%`, `1.684% → 1.68%`, `0.000012% → <0.01%`, `0 → 0%`, `E₀ = 0 → —`).
+- **Regime-specific phase space (`v` vs `x`):** closed ellipse (undamped), inward spiral (underdamped), non-oscillatory approach without repeated oscillation (critically damped), two exponentially decaying modes (overdamped), and single point (stationary).
+- **Dynamic vector lanes:** nonzero enabled vectors (`v`, `Fₛ`, `F_d`, `Fₙₑₜ`) stack cleanly above the mass block to avoid colliding with spring coils or the block.
+- **Defaults vs Reset:** `Reset` returns `t = 0` while preserving current physical parameters; `Defaults` clears drafts/errors, blurs active input, and restores `m = 1 kg, k = 20 N/m, x₀ = +0.20 m, v₀ = 0 m/s, c = 0 N·s/m`.
 
 ## Validation Ranges
 | Parameter | Full Supported Range | Slider Range | Default |

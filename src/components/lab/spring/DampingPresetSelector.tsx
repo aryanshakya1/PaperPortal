@@ -28,9 +28,9 @@ export function DampingPresetSelector({
     <div
       role="radiogroup"
       aria-label="Damping regime presets"
-      className="flex flex-wrap items-center gap-1.5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-xs"
+      className="grid grid-cols-3 gap-1.5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-xs sm:flex sm:flex-wrap sm:items-center"
     >
-      {DAMPING_PRESETS.map((preset) => {
+      {DAMPING_PRESETS.map((preset, idx) => {
         const selected =
           preset.id === "custom"
             ? !anyExact
@@ -44,7 +44,9 @@ export function DampingPresetSelector({
             aria-checked={selected}
             title={preset.description}
             onClick={() => onSelect(preset.id)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-[9px] px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+            className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[9px] px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:justify-start ${
+              idx === 4 ? "col-span-2 sm:col-span-1" : ""
+            } ${
               selected
                 ? "bg-[var(--accent-soft)] text-[var(--text-primary)] ring-1 ring-[var(--accent)]/40"
                 : "text-[var(--text-secondary)] hover:bg-[var(--bg)] hover:text-[var(--text-primary)]"

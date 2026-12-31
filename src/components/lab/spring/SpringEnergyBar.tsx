@@ -15,13 +15,13 @@ export function SpringEnergyBar({ energy }: SpringEnergyBarProps) {
     <div className="rounded-[16px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-xs">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
-          Energy accounting (E₀ = KE + PE + E_diss)
+          Energy accounting (E<sub>0</sub> = KE + PE + E<sub>diss</sub>)
         </h2>
         <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tabular-nums text-[var(--text-primary)]">
-          E₀: {formatScientific(energy.initial, 3)} J
+          E<sub>0</sub>: {formatScientific(energy.initial, 3)} J
           {energy.dissipatedPower > 1e-5 && (
             <span className="ml-2 font-normal text-[var(--text-secondary)]">
-              · P_diss: {formatScientific(energy.dissipatedPower, 3)} W
+              · P<sub>diss</sub>: {formatScientific(energy.dissipatedPower, 3)} W
             </span>
           )}
         </span>

@@ -125,6 +125,24 @@ function clampTime(time: number, duration: number): number {
   return Math.min(time, duration);
 }
 
+/**
+ * Adaptive scientific percentage formatter for remaining/dissipated energy ratios.
+ * Prevents small physically nonzero energies (e.g. 0.395%) from displaying as "0%"
+ * and prevents values meaningfully below 100% from rounding to "100%".
+ */
+export function formatEnergyPercent(energyValue: number, initialEnergy: number): string {
+  if (!Number.isFinite(energyValue) || !Number.isFinite(initialEnergy) || initialEnergy <= 1e-12) {
+    return "—";
+  }
+  const pct = (energyValue / initialEnergy) * 100;
+  if (pct <= 1e-12) return "0%";
+  if (pct < 0.01) return "<0.01%";
+  if (pct >= 100 - 1e-6) return "100%";
+  if (pct > 99.9) return `${pct.toFixed(2)}%`;
+  if (pct < 10) return `${pct.toFixed(2)}%`;
+  return `${pct.toFixed(1)}%`;
+}
+
 export function springLabReducer(state: SpringLabState, action: SpringLabAction): SpringLabState {
   switch (action.type) {
     case "RELEASE":

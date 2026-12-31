@@ -19,7 +19,7 @@ export function SpringTelemetryBar({
             Predicted motion
           </h2>
           <span className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--text-secondary)]">
-            c_c = {formatScientific(predictions.criticalDamping, 2)} N·s/m
+            c<sub>c</sub> = {formatScientific(predictions.criticalDamping, 2)} N·s/m
           </span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
@@ -46,7 +46,13 @@ export function SpringTelemetryBar({
           </div>
           <div>
             <div className="text-[11px] text-[var(--text-secondary)]">
-              {predictions.dampedPeriod !== null ? "T_d" : "Decay τ"}
+              {predictions.dampedPeriod !== null ? (
+                <>
+                  T<sub>d</sub>
+                </>
+              ) : (
+                "Decay τ"
+              )}
             </div>
             <div className="mt-0.5 font-[family-name:var(--font-mono)] text-sm font-semibold tabular-nums text-[var(--text-primary)]">
               {predictions.dampedPeriod !== null
@@ -94,7 +100,9 @@ export function SpringTelemetryBar({
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[var(--text-secondary)]">F_d</div>
+            <div className="text-[11px] text-[var(--text-secondary)]">
+              F<sub>d</sub>
+            </div>
             <div className="font-[family-name:var(--font-mono)] text-sm font-semibold tabular-nums text-[var(--text-primary)]">
               {formatScientific(currentState.dampingForce)}{" "}
               <span className="text-[10px] font-normal text-[var(--text-secondary)]">N</span>

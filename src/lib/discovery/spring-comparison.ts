@@ -102,10 +102,10 @@ export function generateSpringComparisonInsights(
   const ids = new Set(results.map((r) => r.scenario.id));
   if (ids.has("undamped") && ids.has("underdamped") && ids.has("critical") && ids.has("overdamped")) {
     return [
-      {
-        id: "regimes-summary",
-        text: "Undamped retains 100% of its mechanical energy; underdamped oscillates with decaying amplitude; critically damped approaches equilibrium rapidly without repeated oscillations; overdamped returns more gradually.",
-      },
+      { id: "undamped", text: "Undamped: retains 100% of its initial mechanical energy." },
+      { id: "underdamped", text: "Underdamped: oscillates with progressively decreasing amplitude as energy dissipates." },
+      { id: "critical", text: "Critical: approaches equilibrium rapidly without repeated oscillations." },
+      { id: "overdamped", text: "Overdamped: returns more gradually through two exponentially decaying modes." },
     ];
   }
 

@@ -179,7 +179,7 @@ export function SpringGraphsWorkspace({
               <p className="text-[11px] text-[var(--text-secondary)]">KE, elastic PE, mechanical, and dissipated energy (J)</p>
             </div>
             <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tabular-nums text-[#8B5CF6]">
-              E_mech {formatScientific(currentState.energy.mechanical, 3)} J
+              E<sub>mech</sub> {formatScientific(currentState.energy.mechanical, 3)} J
             </span>
           </div>
           <div className="h-[220px] w-full">
@@ -193,8 +193,8 @@ export function SpringGraphsWorkspace({
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
                 <Line type="monotone" dataKey="kineticEnergy" name="KE" stroke="#3B82F6" strokeWidth={2} dot={false} isAnimationActive={false} />
                 <Line type="monotone" dataKey="potentialEnergy" name="PE" stroke="#14B8A6" strokeWidth={2} dot={false} isAnimationActive={false} />
-                <Line type="monotone" dataKey="mechanicalEnergy" name="E_mech" stroke="#8B5CF6" strokeWidth={1.8} strokeDasharray="5 3" dot={false} isAnimationActive={false} />
-                <Line type="monotone" dataKey="dissipatedEnergy" name="E_diss" stroke="#F97316" strokeWidth={1.9} dot={false} isAnimationActive={false} />
+                <Line type="monotone" dataKey="mechanicalEnergy" name="Mechanical energy" stroke="#8B5CF6" strokeWidth={1.8} strokeDasharray="5 3" dot={false} isAnimationActive={false} />
+                <Line type="monotone" dataKey="dissipatedEnergy" name="Dissipated energy" stroke="#F97316" strokeWidth={1.9} dot={false} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -209,7 +209,15 @@ export function SpringGraphsWorkspace({
               Phase Space — Velocity vs Displacement
             </h3>
             <p className="text-[11px] text-[var(--text-secondary)]">
-              Each point represents (x, v). Undamped motion forms a closed ellipse; damping spirals inward toward equilibrium.
+              {predictions.isStationary
+                ? "The mass remains at equilibrium with zero displacement and velocity."
+                : predictions.regime === "undamped"
+                ? "Each point represents displacement and velocity. The closed ellipse shows that mechanical energy remains constant."
+                : predictions.regime === "underdamped"
+                ? "The trajectory spirals inward as damping transfers mechanical energy to the surroundings."
+                : predictions.regime === "critical"
+                ? "The trajectory approaches equilibrium without repeated oscillations."
+                : "The trajectory approaches equilibrium through two exponentially decaying modes."}
             </p>
           </div>
           <span className="font-[family-name:var(--font-mono)] text-xs tabular-nums text-[var(--text-primary)]">

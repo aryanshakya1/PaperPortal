@@ -10,6 +10,7 @@ import {
   type PlaybackSpeed,
   type PlaybackStatus,
 } from "@/lib/lab/projectile-lab";
+import { formatEnergyPercent } from "@/lib/lab/spring-lab";
 import { buildSpringPath } from "@/lib/visualization/spring-geometry";
 import {
   buildFourRegimeScenarios,
@@ -136,10 +137,6 @@ export function SpringCompareWorkspace({
           const leftX = centerX - blockW / 2;
           const springPath = buildSpringPath(18, leftX, trackY - blockH * 0.56, 8, 7);
           const hasDamper = r.scenario.parameters.dampingCoefficient > 0;
-          const ePct =
-            r.predictions.initialEnergy > 1e-12
-              ? ((snap?.energy.mechanical ?? r.predictions.initialEnergy) / r.predictions.initialEnergy) * 100
-              : 0;
 
           return (
             <div
@@ -181,8 +178,13 @@ export function SpringCompareWorkspace({
                   {formatScientific(x, 3)} m
                 </div>
                 <div>
-                  <span className="block text-[9px] uppercase text-slate-400">E_mech</span>
-                  {r.predictions.initialEnergy > 1e-12 ? `${ePct.toFixed(0)}%` : "0%"}
+                  <span className="block text-[9px] uppercase text-slate-400">
+                    E<sub>mech</sub>
+                  </span>
+                  {formatEnergyPercent(
+                    snap?.energy.mechanical ?? r.predictions.initialEnergy,
+                    r.predictions.initialEnergy
+                  )}
                 </div>
               </div>
             </div>
@@ -316,9 +318,9 @@ export function SpringCompareWorkspace({
               <th className="px-4 py-2.5">c (N·s/m)</th>
               <th className="px-4 py-2.5">ζ</th>
               <th className="px-4 py-2.5">T₀ (s)</th>
-              <th className="px-4 py-2.5">T_d (s)</th>
-              <th className="px-4 py-2.5">E₀ (J)</th>
-              <th className="px-4 py-2.5">E_mech (J)</th>
+              <th className="px-4 py-2.5">T<sub>d</sub> (s)</th>
+              <th className="px-4 py-2.5">E<sub>0</sub> (J)</th>
+              <th className="px-4 py-2.5">E<sub>mech</sub> (J)</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border)] font-[family-name:var(--font-mono)] tabular-nums">

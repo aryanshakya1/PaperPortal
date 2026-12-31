@@ -57,34 +57,42 @@ export function SpringPlaybackBar({
   return (
     <div className="rounded-[16px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 shadow-xs">
       <div className="mb-3">
-        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <label htmlFor="spring-timeline" className="font-medium text-[var(--text-primary)]">
-            Observation timeline
-          </label>
-          <span className="font-[family-name:var(--font-mono)] tabular-nums text-[var(--text-secondary)]">
-            <strong className="text-[var(--text-primary)]">{formatScientific(elapsedTime)} s</strong> /{" "}
-            {formatScientific(duration)} s ({progressPct.toFixed(0)}%)
-            {isOscillatory && !isStationary && (
-              <>
-                {" "}
-                · <strong className="text-[var(--text-primary)]">{completedCycles}</strong>{" "}
-                {completedCycles === 1 ? "cycle" : "cycles"}
-              </>
-            )}
-          </span>
-        </div>
+        {isStationary ? (
+          <div className="rounded-[10px] border border-slate-200 bg-[var(--bg)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+            <strong className="font-semibold text-[var(--text-primary)]">Stationary equilibrium</strong> — the mass remains at rest because both x₀ and v₀ are zero. Drag the mass or adjust a parameter to begin.
+          </div>
+        ) : (
+          <>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <label htmlFor="spring-timeline" className="font-medium text-[var(--text-primary)]">
+                Observation timeline
+              </label>
+              <span className="font-[family-name:var(--font-mono)] tabular-nums text-[var(--text-secondary)]">
+                <strong className="text-[var(--text-primary)]">{formatScientific(elapsedTime)} s</strong> /{" "}
+                {formatScientific(duration)} s ({progressPct.toFixed(0)}%)
+                {isOscillatory && (
+                  <>
+                    {" "}
+                    · <strong className="text-[var(--text-primary)]">{completedCycles}</strong>{" "}
+                    {completedCycles === 1 ? "cycle" : "cycles"}
+                  </>
+                )}
+              </span>
+            </div>
 
-        <input
-          id="spring-timeline"
-          type="range"
-          min={0}
-          max={duration <= 0 ? 1 : duration}
-          step={duration <= 0 ? 1 : Math.max(duration / 500, 0.005)}
-          value={duration <= 0 ? 0 : Math.min(elapsedTime, duration)}
-          disabled={isStationary || duration <= 0}
-          onChange={(e) => onSeek(Number(e.target.value))}
-          className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-[var(--accent)] disabled:opacity-50"
-        />
+            <input
+              id="spring-timeline"
+              type="range"
+              min={0}
+              max={duration <= 0 ? 1 : duration}
+              step={duration <= 0 ? 1 : Math.max(duration / 500, 0.005)}
+              value={duration <= 0 ? 0 : Math.min(elapsedTime, duration)}
+              disabled={duration <= 0}
+              onChange={(e) => onSeek(Number(e.target.value))}
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-[var(--accent)] disabled:opacity-50"
+            />
+          </>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
