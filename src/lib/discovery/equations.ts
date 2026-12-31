@@ -3,6 +3,7 @@ import type {
   ProjectileState,
   ProjectileSummary,
 } from "@/lib/physics";
+import { formatScientific } from "@/lib/lab/projectile-lab";
 
 export type EquationSection =
   | "launch"
@@ -23,9 +24,7 @@ export interface EquationEntry {
 }
 
 function fmt(value: number, decimals = 2): string {
-  if (!Number.isFinite(value)) return "—";
-  const clean = Math.abs(value) < 1e-10 ? 0 : value;
-  return clean.toFixed(decimals);
+  return formatScientific(value, decimals);
 }
 
 /**

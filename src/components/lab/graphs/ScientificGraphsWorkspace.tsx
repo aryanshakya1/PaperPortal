@@ -30,7 +30,12 @@ interface ScientificGraphsWorkspaceProps {
 function formatAxisNum(val: number): string {
   if (!Number.isFinite(val)) return "0";
   if (Math.abs(val) < 1e-6) return "0";
-  return Math.abs(val) >= 100 ? val.toFixed(0) : Number(val.toFixed(2)).toString();
+  if (Math.abs(val) >= 100) {
+    const n = Math.round(val);
+    return Object.is(n, -0) ? "0" : String(n);
+  }
+  const n = Number(val.toFixed(2));
+  return Object.is(n, -0) ? "0" : n.toString();
 }
 
 export function ScientificGraphsWorkspace({
@@ -63,7 +68,7 @@ export function ScientificGraphsWorkspace({
           Click any graph to seek the simulation timeline (all charts share physical time <strong className="text-[var(--text-primary)]">t</strong>).
         </span>
         <span className="font-[family-name:var(--font-mono)] font-semibold tabular-nums text-[var(--text-primary)]">
-          t = {currentTime.toFixed(2)} s
+          t = {formatScientific(currentTime)} s
         </span>
       </div>
 
@@ -84,7 +89,7 @@ export function ScientificGraphsWorkspace({
               <p className="text-[11px] text-[var(--text-secondary)]">Vertical position y(t) in metres</p>
             </div>
             <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tabular-nums text-[#2563EB]">
-              {currentState.position.y.toFixed(2)} m
+              {formatScientific(currentState.position.y)} m
             </span>
           </div>
           <div className="h-[220px] w-full">
@@ -93,7 +98,7 @@ export function ScientificGraphsWorkspace({
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                 <XAxis dataKey="time" type="number" domain={[0, "dataMax"]} tickFormatter={formatAxisNum} fontSize={11} stroke="#64748B" label={{ value: "t (s)", position: "insideBottomRight", offset: -8, fontSize: 11, fill: "#64748B" }} />
                 <YAxis tickFormatter={formatAxisNum} fontSize={11} stroke="#64748B" domain={[0, (max: number) => (max <= 0 ? 1 : max * 1.1)]} />
-                <Tooltip formatter={(val) => [`${Number(val).toFixed(2)} m`, "Height"]} labelFormatter={(l) => `t = ${Number(l).toFixed(2)} s`} />
+                <Tooltip formatter={(val) => [`${formatScientific(Number(val))} m`, "Height"]} labelFormatter={(l) => `t = ${formatScientific(Number(l))} s`} />
                 {hasApex && <ReferenceLine x={summary.timeToApex} stroke="#0D9488" strokeDasharray="4 4" />}
                 <ReferenceLine x={currentTime} stroke="#F97316" strokeWidth={2} />
                 <Line type="monotone" dataKey="y" name="Height (m)" stroke="#2563EB" strokeWidth={2.25} dot={false} isAnimationActive={false} />
@@ -123,7 +128,7 @@ export function ScientificGraphsWorkspace({
                 <YAxis tickFormatter={formatAxisNum} fontSize={11} stroke="#64748B" />
                 <ReferenceLine y={0} stroke="#94A3B8" strokeWidth={1.25} />
                 <ReferenceLine x={currentTime} stroke="#F97316" strokeWidth={2} />
-                <Tooltip formatter={(val, name) => [`${Number(val).toFixed(2)} m/s`, String(name)]} labelFormatter={(l) => `t = ${Number(l).toFixed(2)} s`} />
+                <Tooltip formatter={(val, name) => [`${formatScientific(Number(val))} m/s`, String(name)]} labelFormatter={(l) => `t = ${formatScientific(Number(l))} s`} />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
                 <Line type="monotone" dataKey="vx" name="vₓ (horizontal)" stroke="#2563EB" strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
                 <Line type="monotone" dataKey="vy" name="vᵧ (vertical)" stroke="#0D9488" strokeWidth={2.25} dot={false} isAnimationActive={false} />
@@ -143,7 +148,7 @@ export function ScientificGraphsWorkspace({
               <p className="text-[11px] text-[var(--text-secondary)]">Kinetic, potential, and conserved total energy (J)</p>
             </div>
             <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tabular-nums text-[#8B5CF6]">
-              E {currentState.energy.total.toFixed(1)} J
+              E {formatScientific(currentState.energy.total, 1)} J
             </span>
           </div>
           <div className="h-[220px] w-full">
@@ -153,7 +158,7 @@ export function ScientificGraphsWorkspace({
                 <XAxis dataKey="time" type="number" domain={[0, "dataMax"]} tickFormatter={formatAxisNum} fontSize={11} stroke="#64748B" label={{ value: "t (s)", position: "insideBottomRight", offset: -8, fontSize: 11, fill: "#64748B" }} />
                 <YAxis tickFormatter={formatAxisNum} fontSize={11} stroke="#64748B" domain={[0, (max: number) => (max <= 0 ? 10 : max * 1.12)]} />
                 <ReferenceLine x={currentTime} stroke="#F97316" strokeWidth={2} />
-                <Tooltip formatter={(val, name) => [`${Number(val).toFixed(2)} J`, String(name)]} labelFormatter={(l) => `t = ${Number(l).toFixed(2)} s`} />
+                <Tooltip formatter={(val, name) => [`${formatScientific(Number(val))} J`, String(name)]} labelFormatter={(l) => `t = ${formatScientific(Number(l))} s`} />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
                 <Line type="monotone" dataKey="kineticEnergy" name="Kinetic (KE)" stroke="#3B82F6" strokeWidth={2.2} dot={false} isAnimationActive={false} />
                 <Line type="monotone" dataKey="potentialEnergy" name="Potential (PE)" stroke="#14B8A6" strokeWidth={2.2} dot={false} isAnimationActive={false} />
@@ -173,7 +178,7 @@ export function ScientificGraphsWorkspace({
               <p className="text-[11px] text-[var(--text-secondary)]">Linear x(t) under zero horizontal acceleration</p>
             </div>
             <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tabular-nums text-[#2563EB]">
-              {currentState.position.x.toFixed(2)} m
+              {formatScientific(currentState.position.x)} m
             </span>
           </div>
           <div className="h-[220px] w-full">
@@ -183,7 +188,7 @@ export function ScientificGraphsWorkspace({
                 <XAxis dataKey="time" type="number" domain={[0, "dataMax"]} tickFormatter={formatAxisNum} fontSize={11} stroke="#64748B" label={{ value: "t (s)", position: "insideBottomRight", offset: -8, fontSize: 11, fill: "#64748B" }} />
                 <YAxis tickFormatter={formatAxisNum} fontSize={11} stroke="#64748B" domain={[0, (max: number) => (max <= 0 ? 1 : max * 1.1)]} />
                 <ReferenceLine x={currentTime} stroke="#F97316" strokeWidth={2} />
-                <Tooltip formatter={(val) => [`${Number(val).toFixed(2)} m`, "Distance"]} labelFormatter={(l) => `t = ${Number(l).toFixed(2)} s`} />
+                <Tooltip formatter={(val) => [`${formatScientific(Number(val))} m`, "Distance"]} labelFormatter={(l) => `t = ${formatScientific(Number(l))} s`} />
                 <Line type="monotone" dataKey="x" name="Distance (m)" stroke="#0D9488" strokeWidth={2.25} dot={false} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>

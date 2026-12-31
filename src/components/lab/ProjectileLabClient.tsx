@@ -240,8 +240,11 @@ export function ProjectileLabClient() {
     const meta = DISCOVERIES.find((d) => d.id === activeDiscoveryId);
     if (!meta) return null;
     return {
+      id: meta.id,
       title: meta.title,
       observation: meta.observation,
+      assumesLevelGround:
+        meta.id === "complementary-angles" || meta.id === "maximum-range",
       scenarios: buildDiscoveryScenarios(activeDiscoveryId, state.parameters),
     };
   }, [activeDiscoveryId, state.parameters]);
@@ -334,7 +337,7 @@ export function ProjectileLabClient() {
             <div
               role="tablist"
               aria-label="Laboratory workspace view"
-              className="flex gap-1 overflow-x-auto rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-1 shadow-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="grid grid-cols-2 gap-1 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-1 shadow-xs sm:flex sm:flex-nowrap"
             >
               {WORKSPACE_TABS.map((tab) => {
                 const Icon = tab.icon;
@@ -346,14 +349,14 @@ export function ProjectileLabClient() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => handleWorkspaceChange(tab.id)}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-[9px] px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                    className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[9px] px-2.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:justify-start sm:px-3 ${
                       active
                         ? "bg-[var(--accent)] text-white shadow-xs"
                         : "text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{tab.label}</span>
+                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{tab.label}</span>
                   </button>
                 );
               })}

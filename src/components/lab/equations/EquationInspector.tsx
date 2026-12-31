@@ -10,6 +10,7 @@ import {
   buildEquationEntries,
   type EquationSection,
 } from "@/lib/discovery/equations";
+import { formatScientific } from "@/lib/lab/projectile-lab";
 import { EquationCard } from "@/components/lab/equations/EquationCard";
 
 interface EquationInspectorProps {
@@ -53,12 +54,17 @@ export function EquationInspector({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs text-[var(--text-secondary)]">
-        <span>
-          Equations assume constant positive gravity (<strong className="font-semibold text-[var(--text-primary)]">{parameters.gravity.toFixed(2)} m/s²</strong>) and zero air resistance.
-        </span>
-        <span className="font-[family-name:var(--font-mono)] font-semibold tabular-nums text-[var(--text-primary)]">
-          t = {currentState.time.toFixed(2)} s
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs text-slate-700">
+        <div className="space-y-0.5">
+          <p>
+            Equations assume constant positive gravity (<strong className="font-semibold text-[var(--text-primary)]">{formatScientific(parameters.gravity)} m/s²</strong>) and zero air resistance.
+          </p>
+          <p className="text-[11px] text-[var(--text-secondary)]">
+            Intermediate displayed values are rounded for readability; calculations retain full floating-point precision.
+          </p>
+        </div>
+        <span className="shrink-0 font-[family-name:var(--font-mono)] font-semibold tabular-nums text-[var(--text-primary)]">
+          t = {formatScientific(currentState.time)} s
         </span>
       </div>
 

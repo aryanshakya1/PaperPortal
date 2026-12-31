@@ -8,6 +8,7 @@ import {
   type ProjectileSummary,
 } from "@/lib/physics";
 import type { ProjectileViewport, PlotPadding } from "@/lib/visualization/coordinates";
+import { formatScientific } from "@/lib/lab/projectile-lab";
 
 export type ComparisonWorldId = "earth" | "moon" | "mars" | "jupiter" | "custom";
 
@@ -211,7 +212,7 @@ export function generateComparisonInsights(
     if (longest.summary.timeOfFlight > 0) {
       insights.push({
         id: "vertical-duration",
-        text: `In vertical motion, horizontal range is 0 m for all worlds. ${longest.scenario.name} stays airborne longest (${longest.summary.timeOfFlight.toFixed(2)} s vs ${shortest.summary.timeOfFlight.toFixed(2)} s on ${shortest.scenario.name}).`,
+        text: `In vertical motion, horizontal range is 0 m for all worlds. ${longest.scenario.name} stays airborne longest (${formatScientific(longest.summary.timeOfFlight)} s vs ${formatScientific(shortest.summary.timeOfFlight)} s on ${shortest.scenario.name}).`,
       });
     } else {
       insights.push({
@@ -237,19 +238,19 @@ export function generateComparisonInsights(
     const extraTime = longestRange.summary.timeOfFlight - earth.summary.timeOfFlight;
     insights.push({
       id: "earth-ratio",
-      text: `On ${longestRange.scenario.name}, the projectile travels ${ratio.toFixed(2)}× as far as Earth (+${extraRange.toFixed(2)} m farther, +${extraTime.toFixed(2)} s longer flight).`,
+      text: `On ${longestRange.scenario.name}, the projectile travels ${formatScientific(ratio)}× as far as Earth (+${formatScientific(extraRange)} m farther, +${formatScientific(extraTime)} s longer flight).`,
     });
   } else {
     const diff = longestRange.summary.horizontalRange - shortestRange.summary.horizontalRange;
     if (Math.abs(diff) < 1e-4) {
       insights.push({
         id: "equal-range",
-        text: `All compared scenarios achieve the same horizontal range (${longestRange.summary.horizontalRange.toFixed(2)} m).`,
+        text: `All compared scenarios achieve the same horizontal range (${formatScientific(longestRange.summary.horizontalRange)} m).`,
       });
     } else {
       insights.push({
         id: "range-spread",
-        text: `${longestRange.scenario.name} achieves the longest range (${longestRange.summary.horizontalRange.toFixed(2)} m) — ${diff.toFixed(2)} m farther than ${shortestRange.scenario.name} (${shortestRange.summary.horizontalRange.toFixed(2)} m).`,
+        text: `${longestRange.scenario.name} achieves the longest range (${formatScientific(longestRange.summary.horizontalRange)} m) — ${formatScientific(diff)} m farther than ${shortestRange.scenario.name} (${formatScientific(shortestRange.summary.horizontalRange)} m).`,
       });
     }
   }
@@ -258,7 +259,7 @@ export function generateComparisonInsights(
     const impactSpeed = results[0].summary.impactSpeed;
     insights.push({
       id: "equal-impact-speed",
-      text: `Because launch and landing heights match (h₀ = 0 m) with no drag, impact speed equals initial speed (${impactSpeed.toFixed(2)} m/s) on every world.`,
+      text: `Because launch and landing heights match (h₀ = 0 m) with no drag, impact speed equals initial speed (${formatScientific(impactSpeed)} m/s) on every world.`,
     });
   } else {
     insights.push({

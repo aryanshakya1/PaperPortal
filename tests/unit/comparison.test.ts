@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PROJECTILE_PARAMETERS } from "@/lib/physics";
+import { DEFAULT_PROJECTILE_PARAMETERS, calculateProjectileState } from "@/lib/physics";
+import { formatScientific } from "@/lib/lab/projectile-lab";
 import {
   buildPlanetaryScenarios,
   calculateSharedViewport,
@@ -118,5 +119,91 @@ describe("Group C — Comparison insights", () => {
     expect(insights[0].text).toContain("0 m");
     expect(insights[0].text).not.toContain("NaN");
     expect(insights[0].text).not.toContain("Infinity");
+  });
+
+  it("handles comparison with a single active world safely", () => {
+    const results = computeComparisonResults(
+      buildPlanetaryScenarios(DEFAULT_PROJECTILE_PARAMETERS, ["mars"]),
+      30
+    );
+    const insights = generateComparisonInsights(results);
+    expect(insights).toHaveLength(1);
+    expect(insights[0].text).toContain("Mars");
+    expect(insights[0].text).not.toContain("NaN");
+  });
+
+  it("handles zero-duration ground-level release without invalid ratios or stationary angle", () => {
+    const stationaryGround = {
+      initialVelocity: 0,
+      launchAngle: 0,
+      initialHeight: 0,
+      gravity: 9.81,
+      mass: 1,
+    };
+    const state = calculateProjectileState(stationaryGround, 0);
+    expect(state.directionDegrees).toBeNull();
+    expect(state.speed).toBe(0);
+
+    const results = computeComparisonResults(
+      buildPlanetaryScenarios(stationaryGround, ["earth", "moon"]),
+      20
+    );
+    expect(getLongestFlightTime(results)).toBe(0);
+    const insights = generateComparisonInsights(results);
+    expect(insights[0].text).toContain("0.00 s");
+    expect(insights[0].text).not.toContain("NaN");
+    expect(insights[0].text).not.toContain("Infinity");
+
+    const vp = calculateSharedViewport(results, 360, 220, { top: 32, right: 22, bottom: 40, left: 44 });
+    expect(Number.isFinite(vp.pixelsPerMetre)).toBe(true);
+    expect(vp.pixelsPerMetre).toBeGreaterThan(0);
+  });
+
+  it("handles vertical 90° launch comparison with zero horizontal range", () => {
+    const vertical = {
+      initialVelocity: 20,
+      launchAngle: 90,
+      initialHeight: 0,
+      gravity: 9.81,
+      mass: 1,
+    };
+    const results = computeComparisonResults(
+      buildPlanetaryScenarios(vertical, ["earth", "mars"]),
+      30
+    );
+    for (const r of results) {
+      expect(r.summary.horizontalRange).toBeLessThan(1e-9);
+    }
+    const insights = generateComparisonInsights(results);
+    expect(insights[0].text).toContain("Mars");
+    expect(insights[0].text).toContain("0 m");
+    expect(insights[0].text).not.toContain("NaN");
+  });
+
+  it("handles elevated launch comparison and reports gravity-dependent impact speed", () => {
+    const elevated = {
+      initialVelocity: 25,
+      launchAngle: 30,
+      initialHeight: 10,
+      gravity: 9.81,
+      mass: 1,
+    };
+    const results = computeComparisonResults(
+      buildPlanetaryScenarios(elevated, ["earth", "moon"]),
+      30
+    );
+    const byId = Object.fromEntries(results.map((r) => [r.scenario.id, r]));
+    expect(byId.earth.summary.impactSpeed).toBeGreaterThan(byId.moon.summary.impactSpeed);
+    const insights = generateComparisonInsights(results);
+    expect(insights.some((i) => i.id === "elevated-impact-speed")).toBe(true);
+  });
+
+  it("prevents -0.00 formatting while preserving genuine small negative values", () => {
+    expect(formatScientific(-0)).toBe("0.00");
+    expect(formatScientific(-0.0001)).toBe("0.00");
+    expect(formatScientific(-1e-12)).toBe("0.00");
+    expect(formatScientific(-0.01)).toBe("-0.01");
+    expect(formatScientific(-0.006)).toBe("-0.01");
+    expect(formatScientific(Number.NaN)).toBe("—");
   });
 });

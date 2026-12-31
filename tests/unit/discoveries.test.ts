@@ -38,22 +38,45 @@ describe("Group F — Guided Physics Discoveries", () => {
     }
   });
 
-  it("verifies halving gravity doubles range, height, and flight time at h0 = 0", () => {
+  it("verifies halving gravity doubles range, height, and flight time at full precision", () => {
     const results = computeComparisonResults(
       buildDiscoveryScenarios("half-gravity", DEFAULT_PROJECTILE_PARAMETERS),
       40
     );
+    expect(results[1].scenario.parameters.gravity).toBe(DEFAULT_PROJECTILE_PARAMETERS.gravity / 2);
     expect(results[1].summary.horizontalRange).toBeCloseTo(
       results[0].summary.horizontalRange * 2,
-      1
+      8
     );
     expect(results[1].summary.maximumHeight).toBeCloseTo(
       results[0].summary.maximumHeight * 2,
-      1
+      8
     );
     expect(results[1].summary.timeOfFlight).toBeCloseTo(
       results[0].summary.timeOfFlight * 2,
-      1
+      8
     );
+  });
+
+  it("does not mutate the user's base parameters when building discovery scenarios", () => {
+    const userBase = {
+      initialVelocity: 25,
+      launchAngle: 42,
+      initialHeight: 12,
+      gravity: 9.81,
+      mass: 2.5,
+    };
+    const snapshot = { ...userBase };
+
+    for (const id of [
+      "complementary-angles",
+      "mass-independence",
+      "maximum-range",
+      "half-gravity",
+      "energy-conservation",
+    ] as const) {
+      buildDiscoveryScenarios(id, userBase);
+      expect(userBase).toEqual(snapshot);
+    }
   });
 });

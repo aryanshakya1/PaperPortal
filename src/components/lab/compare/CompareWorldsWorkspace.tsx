@@ -31,11 +31,51 @@ import { useSimulationClock } from "@/hooks/useSimulationClock";
 interface CompareWorldsWorkspaceProps {
   readonly baseParameters: ProjectileParameters;
   readonly activeDiscovery?: {
+    readonly id?: string;
     readonly title: string;
     readonly observation: string;
+    readonly assumesLevelGround?: boolean;
     readonly scenarios: readonly ComparisonScenario[];
   } | null;
   readonly onClearDiscovery?: () => void;
+}
+
+const MARKER_GLYPHS: Record<ComparisonScenario["marker"], string> = {
+  circle: "●",
+  square: "■",
+  diamond: "◆",
+  triangle: "▲",
+};
+
+function formatDiscoveryHeader(
+  title: string,
+  results: ReturnType<typeof computeComparisonResults>
+): string {
+  if (results.length === 0) return `DISCOVERY · ${title.toUpperCase()}`;
+  const first = results[0].scenario.parameters;
+  const sameV = results.every((r) => Math.abs(r.scenario.parameters.initialVelocity - first.initialVelocity) < 1e-6);
+  const sameH = results.every((r) => Math.abs(r.scenario.parameters.initialHeight - first.initialHeight) < 1e-6);
+  const sameAngle = results.every((r) => Math.abs(r.scenario.parameters.launchAngle - first.launchAngle) < 1e-6);
+  const sameG = results.every((r) => Math.abs(r.scenario.parameters.gravity - first.gravity) < 1e-6);
+  const sameM = results.every((r) => Math.abs(r.scenario.parameters.mass - first.mass) < 1e-6);
+
+  const parts: string[] = [title.toUpperCase()];
+
+  if (!sameAngle) {
+    const angles = results.map((r) => `${formatScientific(r.scenario.parameters.launchAngle, 0)}°`);
+    parts.push(angles.length <= 3 ? angles.join(" vs ") : `${angles[0]}–${angles[angles.length - 1]}`);
+  }
+  if (!sameM) {
+    parts.push(results.map((r) => `${formatScientific(r.scenario.parameters.mass, 0)} kg`).join(" vs "));
+  }
+  if (!sameG) {
+    parts.push(`g = ${results.map((r) => formatScientific(r.scenario.parameters.gravity)).join(" vs ")} m/s²`);
+  }
+  if (sameV) parts.push(`v₀ = ${formatScientific(first.initialVelocity, 1)} m/s`);
+  if (sameAngle && sameM && sameG) parts.push(`θ = ${formatScientific(first.launchAngle, 0)}°`);
+  if (sameH) parts.push(`h₀ = ${formatScientific(first.initialHeight, 1)} m`);
+
+  return parts.join(" · ");
 }
 
 const DEFAULT_WORLDS: readonly ComparisonWorldId[] = ["earth", "moon", "mars", "jupiter"];
@@ -170,6 +210,31 @@ export function CompareWorldsWorkspace({
   );
 
   const isMobile = size.width < 520;
+
+  // Adapt mobile canvas height to the active trajectories' natural aspect ratio
+  // while keeping shared 1:1 equal pixels-per-metre scaling inside calculateSharedViewport.
+  const mobileCanvasHeight = useMemo(() => {
+    let maxRange = 0;
+    let maxHeight = 0;
+    for (const r of results) {
+      maxRange = Math.max(maxRange, r.summary.horizontalRange, r.summary.apex.x);
+      maxHeight = Math.max(
+        maxHeight,
+        r.scenario.parameters.initialHeight,
+        r.summary.maximumHeight,
+        r.summary.apex.y
+      );
+    }
+    const padX = 66;
+    const padY = 72;
+    const availW = Math.max(200, size.width - padX);
+    if (maxRange <= 0 && maxHeight <= 0) return 220;
+    if (maxRange <= 0) return 285;
+    const ratio = (maxHeight * 1.14) / (maxRange * 1.14);
+    const idealPlotH = availW * ratio;
+    return Math.round(Math.min(300, Math.max(205, idealPlotH + padY)));
+  }, [results, size.width]);
+
   const padding = useMemo(
     () => ({
       top: 32,
@@ -180,9 +245,11 @@ export function CompareWorldsWorkspace({
     [isMobile]
   );
 
+  const effectiveHeight = isMobile ? mobileCanvasHeight : size.height;
+
   const viewport = useMemo(
-    () => calculateSharedViewport(results, size.width, size.height, padding, 0.14),
-    [results, size.width, size.height, padding]
+    () => calculateSharedViewport(results, size.width, effectiveHeight, padding, 0.14),
+    [results, size.width, effectiveHeight, padding]
   );
 
   const xTicks = useMemo(
@@ -246,7 +313,14 @@ export function CompareWorldsWorkspace({
           <div className="flex gap-2.5">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
             <div>
-              <p className="font-semibold">Discovery: {activeDiscovery.title}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-semibold">Discovery: {activeDiscovery.title}</p>
+                {activeDiscovery.assumesLevelGround && (
+                  <span className="rounded-full border border-blue-300 bg-white/80 px-2 py-0.5 text-[10px] font-medium text-blue-900">
+                    Assumes level ground (h₀ = 0 m)
+                  </span>
+                )}
+              </div>
               <p className="mt-0.5 text-blue-900">{activeDiscovery.observation}</p>
             </div>
           </div>
@@ -260,6 +334,37 @@ export function CompareWorldsWorkspace({
               Back to worlds
             </button>
           )}
+        </div>
+      )}
+
+      {/* Active discovery scenario legend */}
+      {activeDiscovery && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="list"
+            aria-label="Discovery scenario legend"
+          >
+            {results.map((r) => (
+              <span
+                key={r.scenario.id}
+                role="listitem"
+                className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] shadow-xs"
+              >
+                <span
+                  aria-hidden="true"
+                  className="text-[11px] leading-none"
+                  style={{ color: r.scenario.color }}
+                >
+                  {MARKER_GLYPHS[r.scenario.marker]}
+                </span>
+                <span>{r.scenario.name}</span>
+              </span>
+            ))}
+          </div>
+          <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-secondary)]">
+            Shared 1:1 coordinate system
+          </span>
         </div>
       )}
 
@@ -303,17 +408,21 @@ export function CompareWorldsWorkspace({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E2D45] bg-[#0F1A2E] px-4 py-2 text-[11px] font-[family-name:var(--font-mono)] text-slate-300">
           <span>
             {activeDiscovery
-              ? `DISCOVERY · ${activeDiscovery.title.toUpperCase()} (${results.length} scenarios)`
-              : `COMPARE WORLDS · v₀ = ${baseParameters.initialVelocity} m/s · θ = ${baseParameters.launchAngle}° · h₀ = ${baseParameters.initialHeight} m`}
+              ? formatDiscoveryHeader(activeDiscovery.title, results)
+              : `COMPARE WORLDS · v₀ = ${formatScientific(baseParameters.initialVelocity, 1)} m/s · θ = ${formatScientific(baseParameters.launchAngle, 0)}° · h₀ = ${formatScientific(baseParameters.initialHeight, 1)} m`}
           </span>
           <span className="text-sky-300">True scale 1:1</span>
         </div>
 
-        <div ref={containerRef} className="relative h-[290px] w-full sm:h-[350px] lg:h-[385px]">
+        <div
+          ref={containerRef}
+          style={isMobile ? { height: `${mobileCanvasHeight}px` } : undefined}
+          className="relative h-[220px] w-full sm:h-[350px] lg:h-[385px]"
+        >
           <svg
             width={size.width}
-            height={size.height}
-            viewBox={`0 0 ${size.width} ${size.height}`}
+            height={effectiveHeight}
+            viewBox={`0 0 ${size.width} ${effectiveHeight}`}
             className="block h-full w-full select-none"
             role="img"
             aria-label={`Shared-scale comparison of ${results.map((r) => r.scenario.name).join(", ")} trajectories.`}
