@@ -20,6 +20,7 @@ export interface EquationEntry {
   readonly substitutionLatex: string;
   readonly resultLatex: string;
   readonly isInstantaneous: boolean;
+  readonly badgeLabel?: string;
   readonly assumptionNote?: string;
 }
 

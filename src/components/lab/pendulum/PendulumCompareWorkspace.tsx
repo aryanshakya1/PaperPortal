@@ -200,8 +200,8 @@ export function PendulumCompareWorkspace({
         </div>
       )}
 
-      {/* Synchronized mini pendulum grid */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {/* Synchronized mini pendulum grid (2×2 even on mobile for simultaneous observation) */}
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
         {results.map((r) => {
           const snap = snapshots[r.scenario.id];
           const theta = snap?.angleRad ?? 0;
@@ -216,23 +216,23 @@ export function PendulumCompareWorkspace({
               key={r.scenario.id}
               className="overflow-hidden rounded-[14px] border border-[#1E2D45] bg-[#0B1220] shadow-xs"
             >
-              <div className="flex items-center justify-between border-b border-[#1E2D45] bg-[#0F1A2E] px-3.5 py-2 text-[11px]">
-                <span className="inline-flex items-center gap-2 font-semibold text-white">
+              <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[#1E2D45] bg-[#0F1A2E] px-2.5 py-1.5 text-[10.5px] sm:px-3.5 sm:py-2 sm:text-[11px]">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-white">
                   <span
-                    className="h-2.5 w-2.5 rounded-full"
+                    className="h-2 w-2 shrink-0 rounded-full sm:h-2.5 sm:w-2.5"
                     style={{ backgroundColor: r.scenario.color }}
                     aria-hidden="true"
                   />
                   {r.scenario.name}
                 </span>
-                <span className="font-[family-name:var(--font-mono)] text-slate-300">
-                  g = {formatScientific(r.scenario.parameters.gravity)} m/s²
+                <span className="font-[family-name:var(--font-mono)] text-[10px] text-slate-300 sm:text-[11px]">
+                  {formatScientific(r.scenario.parameters.gravity)} m/s²
                 </span>
               </div>
 
               <svg
                 viewBox="0 0 260 146"
-                className="block h-[146px] w-full select-none"
+                className="block h-[108px] w-full select-none sm:h-[146px]"
                 role="img"
                 aria-label={`${r.scenario.name} pendulum at ${formatScientific(snap?.angleDeg ?? 0, 1)} degrees.`}
               >
@@ -243,7 +243,7 @@ export function PendulumCompareWorkspace({
                 <circle cx={bobX} cy={bobY} r="10.5" fill={r.scenario.color} stroke="#FFFFFF" strokeWidth="1.5" />
               </svg>
 
-              <div className="grid grid-cols-3 gap-2 border-t border-[#1E2D45] bg-[#0F1A2E]/70 px-3.5 py-2 font-[family-name:var(--font-mono)] text-[11px] tabular-nums text-slate-200">
+              <div className="grid grid-cols-3 gap-1 border-t border-[#1E2D45] bg-[#0F1A2E]/70 px-2 py-1.5 font-[family-name:var(--font-mono)] text-[10px] tabular-nums text-slate-200 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-[11px]">
                 <div>
                   <span className="block text-[9px] uppercase text-slate-400">Period</span>
                   {formatScientific(r.predictions.nonlinearPeriod, 3)} s

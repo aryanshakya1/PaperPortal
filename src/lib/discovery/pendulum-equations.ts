@@ -41,6 +41,7 @@ export function buildPendulumEquationEntries(
       substitutionLatex: `\\alpha(${formatScientific(t)}) = -\\frac{${formatScientific(g)}}{${formatScientific(L)}}\\sin(${formatScientific(state.angleDeg, 1)}^\\circ)`,
       resultLatex: `\\alpha \\approx ${formatScientific(state.angularAcceleration)}\\text{ rad/s}^2`,
       isInstantaneous: true,
+      badgeLabel: "Live (t)",
     },
     {
       id: "small-angle-approx",
@@ -51,6 +52,7 @@ export function buildPendulumEquationEntries(
       substitutionLatex: `\\theta_{\\text{approx}}(${formatScientific(t)}) = ${formatScientific(deg0, 1)}^\\circ \\cos\\!\\left(\\sqrt{\\frac{${formatScientific(g)}}{${formatScientific(L)}}} \\cdot ${formatScientific(t)}\\right)`,
       resultLatex: `\\theta_{\\text{approx}} \\approx ${formatScientific(state.smallAngleDeg, 1)}^\\circ`,
       isInstantaneous: true,
+      badgeLabel: "Approx",
       assumptionNote: "Angles inside trigonometric and linear approximations use radians internally.",
     },
 
@@ -64,6 +66,7 @@ export function buildPendulumEquationEntries(
       substitutionLatex: `T_{\\text{small}} = 2\\pi\\sqrt{\\frac{${formatScientific(L)}}{${formatScientific(g)}}}`,
       resultLatex: `T_{\\text{small}} \\approx ${formatScientific(predictions.smallAnglePeriod, 3)}\\text{ s}`,
       isInstantaneous: false,
+      badgeLabel: "Approx",
     },
     {
       id: "t-nonlin",
@@ -72,11 +75,12 @@ export function buildPendulumEquationEntries(
       description: "Accounts for large-amplitude lengthening using the elliptic integral K(k).",
       symbolicLatex: "T = 4\\sqrt{\\frac{L}{g}}\\,K(k), \\quad k = \\sin\\!\\left(\\frac{|\\theta_0|}{2}\\right)",
       substitutionLatex: `k = ${formatScientific(k, 4)}, \\quad T = 4\\sqrt{\\frac{${formatScientific(L)}}{${formatScientific(g)}}} K(${formatScientific(k, 3)})`,
-      resultLatex: `T \\approx ${formatScientific(predictions.nonlinearPeriod, 3)}\\text{ s} \\; (\\text{err: } ${formatScientific(predictions.approximationErrorPercent)}\\%)`,
+      resultLatex: `T \\approx ${formatScientific(predictions.nonlinearPeriod, 3)}\\text{ s} \\; (\\text{period err: } ${formatScientific(predictions.approximationErrorPercent)}\\%)`,
       isInstantaneous: false,
+      badgeLabel: "Period",
       assumptionNote: predictions.isStationary
         ? "At 0° release angle, this equals the small-amplitude limiting period."
-        : "Small-angle error compares |T_nonlin − T_small| / T_nonlin.",
+        : "Small-angle period error compares |T_nonlin − T_small| / T_nonlin.",
     },
 
     // Instantaneous motion
@@ -89,6 +93,7 @@ export function buildPendulumEquationEntries(
       substitutionLatex: `v(${formatScientific(t)}) = ${formatScientific(L)} \\cdot |${formatScientific(state.angularVelocity)}|`,
       resultLatex: `v \\approx ${formatScientific(state.speed)}\\text{ m/s}`,
       isInstantaneous: true,
+      badgeLabel: "Live (t)",
     },
     {
       id: "height",
@@ -99,6 +104,7 @@ export function buildPendulumEquationEntries(
       substitutionLatex: `h(${formatScientific(t)}) = ${formatScientific(L)}(1 - \\cos ${formatScientific(state.angleDeg, 1)}^\\circ)`,
       resultLatex: `h \\approx ${formatScientific(state.heightAboveLowest, 3)}\\text{ m}`,
       isInstantaneous: true,
+      badgeLabel: "Live (t)",
     },
     {
       id: "vmax",
@@ -109,6 +115,7 @@ export function buildPendulumEquationEntries(
       substitutionLatex: `v_{\\max} = \\sqrt{2(${formatScientific(g)})(${formatScientific(L)})(1 - \\cos ${formatScientific(deg0, 1)}^\\circ)}`,
       resultLatex: `v_{\\max} \\approx ${formatScientific(predictions.maxSpeed, 3)}\\text{ m/s}`,
       isInstantaneous: false,
+      badgeLabel: "Predicted",
     },
 
     // Energy & Forces
@@ -121,6 +128,7 @@ export function buildPendulumEquationEntries(
       substitutionLatex: `KE = \\tfrac{1}{2}(${formatScientific(m)})(${formatScientific(L)})^2(${formatScientific(state.angularVelocity)})^2`,
       resultLatex: `KE \\approx ${formatScientific(state.energy.kinetic, 3)}\\text{ J}`,
       isInstantaneous: true,
+      badgeLabel: "Energy",
     },
     {
       id: "pe",
@@ -131,6 +139,7 @@ export function buildPendulumEquationEntries(
       substitutionLatex: `PE = (${formatScientific(m)})(${formatScientific(g)})(${formatScientific(L)})(1 - \\cos ${formatScientific(state.angleDeg, 1)}^\\circ)`,
       resultLatex: `PE \\approx ${formatScientific(state.energy.potential, 3)}\\text{ J}`,
       isInstantaneous: true,
+      badgeLabel: "Energy",
     },
     {
       id: "total-e",
@@ -141,6 +150,7 @@ export function buildPendulumEquationEntries(
       substitutionLatex: `E = ${formatScientific(state.energy.kinetic, 3)} + ${formatScientific(state.energy.potential, 3)}`,
       resultLatex: `E \\approx ${formatScientific(state.energy.total, 3)}\\text{ J}`,
       isInstantaneous: true,
+      badgeLabel: "Energy",
     },
     {
       id: "tension",
@@ -151,16 +161,18 @@ export function buildPendulumEquationEntries(
       substitutionLatex: `F_T = ${formatScientific(m)}\\bigl(${formatScientific(g)}\\cos ${formatScientific(state.angleDeg, 1)}^\\circ + ${formatScientific(L)}(${formatScientific(state.angularVelocity)})^2\\bigr)`,
       resultLatex: `F_T \\approx ${formatScientific(state.tension, 3)}\\text{ N}`,
       isInstantaneous: true,
+      badgeLabel: "Force",
     },
     {
       id: "restoring",
       section: "energy-forces",
       title: "Tangential restoring force",
-      description: "Tangential component of gravity pulling the bob toward equilibrium.",
+      description: "Tangential component of gravity pulling the bob toward equilibrium (not an extra independent force).",
       symbolicLatex: "F_t = -mg\\sin\\theta",
       substitutionLatex: `F_t = -(${formatScientific(m)})(${formatScientific(g)})\\sin(${formatScientific(state.angleDeg, 1)}^\\circ)`,
       resultLatex: `F_t \\approx ${formatScientific(state.restoringForce, 3)}\\text{ N}`,
       isInstantaneous: true,
+      badgeLabel: "Force",
     },
   ];
 }

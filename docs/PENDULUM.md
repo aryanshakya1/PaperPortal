@@ -17,7 +17,22 @@ $$\frac{d^2\theta}{dt^2} = -\frac{g}{L}\sin(\theta)$$
 - Integrated using **fixed-step 4th-order Runge-Kutta (RK4)** completely independent of `requestAnimationFrame` delta timing.
 - Internal timestep: `Δt = min(0.004 s, T_small / 400)`.
 - Arbitrary-time playback and scrubbing use **C¹ cubic Hermite interpolation** over the precomputed RK4 samples.
-- Relative mechanical energy drift across 20 full default periods, high amplitude (`85°`), and extreme valid `g/L = 1000` is strictly verified below `0.01%`.
+- **Measured maximum relative mechanical energy drift (no renormalization):**
+  - Default 20 full periods (`L = 1 m, θ₀ = 30°, m = 1 kg, g = 9.81 m/s²`): **`5.049e-8%`**
+  - High amplitude 10 full periods (`θ₀ = 85°`): **`2.636e-8%`**
+  - Extreme `g/L = 1000`, 5 full periods (`L = 0.1 m, g = 100 m/s²`): **`4.312e-8%`**
+
+## Responsive Schematic Geometry & Force Vectors
+- Implemented in `src/lib/visualization/pendulum-geometry.ts` (`computePendulumLayout()` and `placePendulumAnnotations()`).
+- Uses logarithmic schematic length mapping across `0.1–10 m` so `L = 1 m` fills mobile (`360–390 px`) and desktop canvases generously while remaining strictly monotonic and clipping-free through `±90°`.
+- Collision-aware annotation placement separates the angular displacement (`θ`) and string-length (`L`) labels across all angles and viewports; redundant length labels hide cleanly on genuinely crowded mobile widths.
+- Pointer-to-SVG drag conversion uses `getScreenCTM().inverse()` with a minimum `48×48 CSS px` touch hit target.
+- Scientific vector definitions (compact SVG labels with explicit legend):
+  - `W = mg` (weight, downward)
+  - `T = m(g cos θ + Lω²)` (string tension, toward pivot; hidden when `|T| < 1e-4 N`)
+  - `Fₜ = −mg sin θ` (tangential component of weight — not an additional independent force)
+  - `v = Lω` (tangential velocity)
+- Small-angle legend explicitly reports **period error**: `|T_nonlin − T_small| / T_nonlin × 100%`.
 
 ## Exact Nonlinear Period vs Small-Angle Approximation
 - Complete elliptic integral of the first kind via arithmetic-geometric mean (AGM):

@@ -10,6 +10,10 @@ import {
 } from "@/lib/physics/pendulum";
 import type { PendulumDisplaySettings } from "@/lib/lab/pendulum-lab";
 import { formatScientific, type EnvironmentId } from "@/lib/lab/projectile-lab";
+import {
+  computePendulumLayout,
+  placePendulumAnnotations,
+} from "@/lib/visualization/pendulum-geometry";
 
 interface PendulumCanvasProps {
   readonly parameters: PendulumParameters;
@@ -52,7 +56,9 @@ function renderArrow(
   dy: number,
   color: string,
   label: string,
-  key: string
+  key: string,
+  canvasWidth: number,
+  canvasHeight: number
 ) {
   const len = Math.hypot(dx, dy);
   if (len < 6) return null;
@@ -68,6 +74,10 @@ function renderArrow(
   const tipRightX = x2 - ux * head - px * 4.5;
   const tipRightY = y2 - uy * head - py * 4.5;
 
+  // Keep vector label inside visible canvas bounds
+  const labelX = Math.min(canvasWidth - 14, Math.max(14, x2 + ux * 12));
+  const labelY = Math.min(canvasHeight - 10, Math.max(18, y2 + uy * 12 + 4));
+
   return (
     <g key={key}>
       <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth="2.4" strokeLinecap="round" />
@@ -76,11 +86,11 @@ function renderArrow(
         fill={color}
       />
       <text
-        x={x2 + ux * 11}
-        y={y2 + uy * 11 + 4}
+        x={labelX}
+        y={labelY}
         fill={color}
-        fontSize="11"
-        fontWeight="600"
+        fontSize="11.5"
+        fontWeight="700"
         fontFamily="var(--font-mono)"
         textAnchor={ux >= -0.2 ? "start" : "end"}
       >
@@ -138,34 +148,65 @@ export function PendulumCanvas({
     return () => observer.disconnect();
   }, []);
 
-  const isMobile = size.width < 520;
-  const pivotX = size.width / 2;
-  const pivotY = isMobile ? 48 : 58;
-  const maxStringPx = Math.min(size.height - pivotY - 52, size.width * 0.44 - 22);
+  const layout = useMemo(
+    () => computePendulumLayout(size.width, size.height, parameters.length),
+    [size.width, size.height, parameters.length]
+  );
 
-  // Scale string length monotonically so L = 0.5 m looks clearly shorter than L = 2 m,
-  // while keeping L = 0.1 m–10 m comfortably legible inside the viewport.
-  const minPx = Math.max(62, maxStringPx * 0.34);
-  const lengthRatio = Math.sqrt(Math.min(Math.max(parameters.length, 0.1), 10) / 10);
-  const stringPx = Math.min(maxStringPx, minPx + lengthRatio * (maxStringPx - minPx));
+  const {
+    pivotX,
+    pivotY,
+    stringPx,
+    bobRadius,
+    hitRadius,
+    angleArcRadius,
+    beamHalfWidth,
+    labelFontSize,
+  } = layout;
 
   const theta = currentState.angleRad;
   const theta0 = degreesToRadians(parameters.releaseAngle);
   const bobX = pivotX + stringPx * Math.sin(theta);
   const bobY = pivotY + stringPx * Math.cos(theta);
-  const bobRadius = isMobile ? 15 : 17;
 
   // Small-angle ghost position
   const ghostX = pivotX + stringPx * Math.sin(currentState.smallAngleRad);
   const ghostY = pivotY + stringPx * Math.cos(currentState.smallAngleRad);
 
+  const angleText = `${formatScientific(currentState.angleDeg, 1)}°`;
+  const lengthText = `L = ${formatScientific(parameters.length)} m`;
+  const annotations = useMemo(
+    () =>
+      placePendulumAnnotations(
+        layout,
+        theta,
+        angleText,
+        lengthText,
+        display.angleAnnotation,
+        display.lengthAnnotation
+      ),
+    [layout, theta, angleText, lengthText, display.angleAnnotation, display.lengthAnnotation]
+  );
+
   const clientToAngleDeg = useCallback(
     (clientX: number, clientY: number): number => {
       const svg = svgRef.current;
       if (!svg) return parameters.releaseAngle;
-      const rect = svg.getBoundingClientRect();
-      const x = ((clientX - rect.left) / rect.width) * size.width;
-      const y = ((clientY - rect.top) / rect.height) * size.height;
+      let x = 0;
+      let y = 0;
+      const ctm = typeof svg.getScreenCTM === "function" ? svg.getScreenCTM() : null;
+      if (ctm && typeof svg.createSVGPoint === "function") {
+        const pt = svg.createSVGPoint();
+        pt.x = clientX;
+        pt.y = clientY;
+        const svgPt = pt.matrixTransform(ctm.inverse());
+        x = svgPt.x;
+        y = svgPt.y;
+      } else {
+        const rect = svg.getBoundingClientRect();
+        x = ((clientX - rect.left) / rect.width) * size.width;
+        y = ((clientY - rect.top) / rect.height) * size.height;
+      }
       const dx = x - pivotX;
       const dy = Math.max(10, y - pivotY);
       const rawDeg = radiansToDegrees(Math.atan2(dx, dy));
@@ -262,7 +303,6 @@ export function PendulumCanvas({
     [pivotX, pivotY, stringPx, sweepMax]
   );
 
-  const angleArcRadius = Math.min(48, stringPx * 0.32);
   const angleArcPath =
     Math.abs(theta) > 0.03
       ? describeArc(pivotX, pivotY, angleArcRadius, Math.min(0, theta), Math.max(0, theta))
@@ -272,6 +312,9 @@ export function PendulumCanvas({
   const leftTurnY = pivotY + stringPx * Math.cos(Math.abs(theta0));
   const rightTurnX = pivotX + stringPx * Math.sin(Math.abs(theta0));
   const rightTurnY = pivotY + stringPx * Math.cos(Math.abs(theta0));
+
+  const anyForceVector =
+    display.weightVector || display.tensionVector || display.restoringForceVector;
 
   return (
     <div className="overflow-hidden rounded-[16px] border border-[#1E2D45] bg-[#0B1220] shadow-[0_18px_40px_-24px_rgba(15,23,42,0.5)]">
@@ -297,8 +340,9 @@ export function PendulumCanvas({
       {/* Main SVG Viewport */}
       <div
         ref={containerRef}
-        className={`relative w-full ${
-          isFullscreen ? "h-[60vh] min-h-[380px]" : "h-[310px] sm:h-[375px] lg:h-[410px]"
+        style={{ background: `linear-gradient(180deg, ${env.bgTop} 0%, ${env.bgBottom} 100%)` }}
+        className={`relative w-full overflow-hidden ${
+          isFullscreen ? "h-[60vh] min-h-[380px]" : "h-[300px] sm:h-[365px] lg:h-[395px]"
         }`}
       >
         <svg
@@ -306,9 +350,10 @@ export function PendulumCanvas({
           width={size.width}
           height={size.height}
           viewBox={`0 0 ${size.width} ${size.height}`}
+          preserveAspectRatio="xMidYMid meet"
           className="block h-full w-full select-none touch-none"
           role="img"
-          aria-label={`Simple pendulum with length ${parameters.length} metres, currently at ${formatScientific(currentState.angleDeg, 1)} degrees.`}
+          aria-label={`Simple pendulum with length ${parameters.length} metres, currently at ${angleText}.`}
         >
           <defs>
             <linearGradient id="pend-bg-grad" x1="0" y1="0" x2="0" y2="1">
@@ -330,25 +375,28 @@ export function PendulumCanvas({
 
           {/* Fixed horizontal support beam */}
           <line
-            x1={pivotX - 96}
+            x1={pivotX - beamHalfWidth}
             y1={pivotY}
-            x2={pivotX + 96}
+            x2={pivotX + beamHalfWidth}
             y2={pivotY}
             stroke="#64748B"
             strokeWidth="4"
             strokeLinecap="round"
           />
-          {[-78, -54, -30, -6, 18, 42, 66].map((offset) => (
-            <line
-              key={offset}
-              x1={pivotX + offset}
-              y1={pivotY}
-              x2={pivotX + offset + 10}
-              y2={pivotY - 11}
-              stroke="#475569"
-              strokeWidth="1.6"
-            />
-          ))}
+          {[-0.82, -0.58, -0.34, -0.1, 0.14, 0.38, 0.62].map((frac) => {
+            const hx = pivotX + beamHalfWidth * frac;
+            return (
+              <line
+                key={frac}
+                x1={hx}
+                y1={pivotY}
+                x2={hx + 10}
+                y2={pivotY - 11}
+                stroke="#475569"
+                strokeWidth="1.6"
+              />
+            );
+          })}
 
           {/* Downward vertical equilibrium reference line */}
           <line
@@ -390,27 +438,30 @@ export function PendulumCanvas({
             </g>
           )}
 
-          {/* Angle displacement arc & label */}
+          {/* Angle displacement arc & collision-aware label */}
           {display.angleAnnotation && angleArcPath && (
             <g>
               <path d={angleArcPath} fill="none" stroke="#FBBF24" strokeWidth="1.75" />
-              <text
-                x={pivotX + (theta >= 0 ? 1 : -1) * (angleArcRadius * 0.58 + 14)}
-                y={pivotY + angleArcRadius + 14}
-                fill="#FDE68A"
-                fontSize="11.5"
-                fontFamily="var(--font-mono)"
-                textAnchor={theta >= 0 ? "start" : "end"}
-                className="tabular-nums"
-              >
-                {formatScientific(currentState.angleDeg, 1)}°
-              </text>
+              {annotations.angleLabel.visible && (
+                <text
+                  x={annotations.angleLabel.x}
+                  y={annotations.angleLabel.y}
+                  fill="#FDE68A"
+                  fontSize={labelFontSize}
+                  fontWeight="600"
+                  fontFamily="var(--font-mono)"
+                  textAnchor={annotations.angleLabel.anchor}
+                  className="tabular-nums"
+                >
+                  {angleText}
+                </text>
+              )}
             </g>
           )}
 
           {/* Optional small-angle approximation ghost pendulum */}
           {display.smallAngleOverlay && !predictions.isStationary && (
-            <g opacity="0.6">
+            <g opacity="0.65">
               <line
                 x1={pivotX}
                 y1={pivotY}
@@ -442,28 +493,39 @@ export function PendulumCanvas({
             strokeWidth="2.4"
           />
 
-          {/* Length annotation */}
-          {display.lengthAnnotation && (
+          {/* Collision-aware length annotation */}
+          {annotations.lengthLabel.visible && (
             <text
-              x={(pivotX + bobX) / 2 + (theta >= 0 ? 12 : -12)}
-              y={(pivotY + bobY) / 2 - 4}
+              x={annotations.lengthLabel.x}
+              y={annotations.lengthLabel.y}
               fill="#CBD5E1"
-              fontSize="11.5"
+              fontSize={labelFontSize}
               fontFamily="var(--font-mono)"
-              textAnchor={theta >= 0 ? "start" : "end"}
+              textAnchor={annotations.lengthLabel.anchor}
               className="tabular-nums"
             >
-              L = {formatScientific(parameters.length)} m
+              {lengthText}
             </text>
           )}
 
           {/* Pivot pin */}
           <circle cx={pivotX} cy={pivotY} r="5.5" fill="#F8FAFC" stroke="#2563EB" strokeWidth="2.2" />
 
-          {/* Force & velocity vectors */}
+          {/* Force & velocity vectors (scientifically exact labels & zero-magnitude guards) */}
           {display.weightVector &&
-            renderArrow(bobX, bobY, 0, weightMag * forceScale, "#F87171", "W = mg", "vec-weight")}
+            renderArrow(
+              bobX,
+              bobY,
+              0,
+              weightMag * forceScale,
+              "#F87171",
+              "W",
+              "vec-weight",
+              size.width,
+              size.height
+            )}
           {display.tensionVector &&
+            Math.abs(currentState.tension) > 1e-4 &&
             renderArrow(
               bobX,
               bobY,
@@ -471,7 +533,9 @@ export function PendulumCanvas({
               -Math.cos(theta) * currentState.tension * forceScale,
               "#38BDF8",
               "T",
-              "vec-tension"
+              "vec-tension",
+              size.width,
+              size.height
             )}
           {display.restoringForceVector &&
             Math.abs(currentState.restoringForce) > 1e-4 &&
@@ -481,8 +545,10 @@ export function PendulumCanvas({
               tangentX * currentState.restoringForce * forceScale,
               tangentY * currentState.restoringForce * forceScale,
               "#C084FC",
-              "Fₜ (g sin θ)",
-              "vec-restoring"
+              "Fₜ",
+              "vec-restoring",
+              size.width,
+              size.height
             )}
           {display.velocityVector &&
             currentState.speed > 1e-3 &&
@@ -493,7 +559,9 @@ export function PendulumCanvas({
               tangentY * currentState.tangentialVelocity * velocityScale,
               "#FBBF24",
               "v",
-              "vec-velocity"
+              "vec-velocity",
+              size.width,
+              size.height
             )}
 
           {/* Interactive draggable pendulum bob */}
@@ -519,8 +587,8 @@ export function PendulumCanvas({
               }
             }}
           >
-            {/* Larger invisible hit target for easy touch dragging */}
-            <circle cx={bobX} cy={bobY} r={bobRadius + 16} fill="transparent" />
+            {/* Larger invisible hit target (>= 48×48 CSS px) for easy touch dragging */}
+            <circle cx={bobX} cy={bobY} r={hitRadius} fill="transparent" />
             <circle
               cx={bobX}
               cy={bobY}
@@ -538,17 +606,30 @@ export function PendulumCanvas({
           </g>
         </svg>
 
-        {/* Small-angle overlay legend */}
-        {display.smallAngleOverlay && !predictions.isStationary && (
-          <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-lg border border-white/15 bg-[#0B1220]/85 px-3 py-1.5 text-[11px] text-slate-200 backdrop-blur-xs">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#F97316]" aria-hidden="true" />
-              Nonlinear (RK4)
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full border border-dashed border-[#2DD4BF] bg-[#2DD4BF]/25" aria-hidden="true" />
-              Small-angle ({formatScientific(predictions.approximationErrorPercent)}% err)
-            </span>
+        {/* Legend for small-angle overlay & active force vectors */}
+        {((display.smallAngleOverlay && !predictions.isStationary) || anyForceVector) && (
+          <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-white/15 bg-[#0B1220]/85 px-3 py-1.5 text-[10.5px] text-slate-200 backdrop-blur-xs">
+            {display.smallAngleOverlay && !predictions.isStationary && (
+              <>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#F97316]" aria-hidden="true" />
+                  Nonlinear (RK4)
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full border border-dashed border-[#2DD4BF] bg-[#2DD4BF]/25" aria-hidden="true" />
+                  Small-angle · Period error {formatScientific(predictions.approximationErrorPercent)}%
+                </span>
+              </>
+            )}
+            {display.weightVector && (
+              <span className="text-[#FCA5A5]">W = mg</span>
+            )}
+            {display.tensionVector && (
+              <span className="text-[#7DD3FC]">T = tension</span>
+            )}
+            {display.restoringForceVector && (
+              <span className="text-[#D8B4FE]">Fₜ = −mg sin θ (weight component)</span>
+            )}
           </div>
         )}
       </div>

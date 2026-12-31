@@ -15,7 +15,7 @@ export function EquationCard({ entry }: { readonly entry: EquationEntry }) {
               : "border-slate-200 bg-slate-100 text-slate-700"
           }`}
         >
-          {entry.isInstantaneous ? "Live (t)" : "Flight"}
+          {entry.badgeLabel ?? (entry.isInstantaneous ? "Live (t)" : "Flight")}
         </span>
       </div>
 

@@ -146,7 +146,7 @@ export function generatePendulumInsights(
         : 1;
     insights.push({
       id: "period-spread",
-      text: `${slowest.scenario.name} swings slowest (T = ${formatScientific(slowest.predictions.nonlinearPeriod)} s), about ${formatScientific(ratio)}× slower than ${fastest.scenario.name} (T = ${formatScientific(fastest.predictions.nonlinearPeriod)} s).`,
+      text: `${slowest.scenario.name} takes about ${formatScientific(ratio)}× as long to complete one oscillation as ${fastest.scenario.name} (${formatScientific(slowest.predictions.nonlinearPeriod)} s vs ${formatScientific(fastest.predictions.nonlinearPeriod)} s).`,
     });
   }
 
