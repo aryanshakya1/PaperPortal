@@ -5,12 +5,14 @@ import { ArrowLeft, ChevronRight, HelpCircle, Maximize2, Minimize2 } from "lucid
 import { Logo } from "@/components/ui/Logo";
 
 interface LabHeaderProps {
+  readonly title?: string;
   readonly isFullscreen: boolean;
   readonly onToggleFullscreen: () => void;
   readonly onOpenHelp: () => void;
 }
 
 export function LabHeader({
+  title = "Projectile Motion Lab",
   isFullscreen,
   onToggleFullscreen,
   onOpenHelp,
@@ -37,7 +39,7 @@ export function LabHeader({
 
           <div className="min-w-0">
             <h1 className="truncate font-[family-name:var(--font-display)] text-sm font-semibold text-[var(--text-primary)] sm:text-[15px]">
-              Projectile Motion Lab
+              {title}
             </h1>
           </div>
         </div>
