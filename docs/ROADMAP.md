@@ -12,7 +12,7 @@ Built incrementally for **Hackmas 2026** (24-hour deadline).
 | Phase 06 | Graphs, equations and experiment comparison | Complete |
 | Phase 07 | Pendulum simulation | Complete |
 | Phase 08 | Spring-mass simulation, time permitting | Complete |
-| Phase 09 | Context-aware AI tutor | Pending |
+| Phase 09 | Context-aware AI tutor | Complete |
 | Phase 10 | Persistence, sharing and responsive polish | Pending |
 | Phase 11 | Testing, deployment and documentation | Pending |
 | Phase 12 | Demo video and submission | Pending |
