@@ -5,6 +5,10 @@ import { TutorServiceError, mapTutorProviderError } from "@/lib/tutor/errors";
 import { validateAndBuildExperimentAction } from "@/lib/tutor/experiment-actions";
 import { TUTOR_SYSTEM_INSTRUCTION, buildTutorUserPrompt } from "@/lib/tutor/prompt";
 import {
+  detectUnitContradictions,
+  resolveQuantityReferences,
+} from "@/lib/tutor/quantities";
+import {
   TUTOR_LIMITS,
   TUTOR_RESPONSE_JSON_SCHEMA,
   rawTutorModelResponseSchema,
@@ -17,6 +21,9 @@ export interface TutorDiagnostics {
   readonly validationMs: number;
   readonly lab: string;
   readonly hasExperiment: boolean;
+  readonly finishReason?: string;
+  readonly groundedCount: number;
+  readonly unitContradictions: number;
 }
 
 export interface AskTutorResult {
@@ -86,6 +93,7 @@ export async function askTutorWithDiagnostics(
 
   const providerStart = Date.now();
   let rawText: string | undefined;
+  let finishReason: string | undefined;
 
   try {
     const response = await ai.models.generateContent({
@@ -111,6 +119,7 @@ export async function askTutorWithDiagnostics(
       },
     });
     rawText = response.text;
+    finishReason = response.candidates?.[0]?.finishReason;
   } catch (err) {
     if (signal?.aborted) {
       throw new TutorServiceError({
@@ -146,8 +155,8 @@ export async function askTutorWithDiagnostics(
   } catch {
     throw new TutorServiceError({
       status: 502,
-      code: "MALFORMED_RESPONSE",
-      message: "The AI tutor returned an unexpected format. Please try again.",
+      code: "PROVIDER_INVALID_RESPONSE",
+      message: "PaperPortal couldn't complete this explanation. Please try again.",
       retryable: true,
     });
   }
@@ -156,8 +165,8 @@ export async function askTutorWithDiagnostics(
   if (!parsedModel.success) {
     throw new TutorServiceError({
       status: 502,
-      code: "INVALID_RESPONSE",
-      message: "The AI tutor response could not be verified. Please try again.",
+      code: "RESPONSE_SCHEMA_ERROR",
+      message: "PaperPortal couldn't complete this explanation. Please try again.",
       retryable: true,
     });
   }
@@ -168,6 +177,18 @@ export async function askTutorWithDiagnostics(
     `exp-${crypto.randomUUID().slice(0, 8)}`
   );
 
+  const resolvedQuantities = resolveQuantityReferences(
+    parsedModel.data.quantityReferences,
+    request.context,
+    validatedExperiment
+  );
+
+  const contradictions = detectUnitContradictions(parsedModel.data.answer);
+  const unitWarning =
+    contradictions.length > 0
+      ? `Note: A unit in the explanation (${contradictions[0].matchedSnippet}) may differ from the canonical SI unit (${contradictions[0].expectedUnit}). Refer to the physics-engine values above.`
+      : null;
+
   const validationMs = Date.now() - validationStart;
 
   return {
@@ -176,12 +197,23 @@ export async function askTutorWithDiagnostics(
       equations: parsedModel.data.equations,
       experiment: validatedExperiment,
       followUpQuestions: parsedModel.data.followUpQuestions,
+      groundedQuantities: resolvedQuantities.map((q) => ({
+        id: q.id,
+        label: q.label,
+        formatted: q.formatted,
+        unit: q.unit,
+        source: q.source,
+      })),
+      unitWarning,
     },
     diagnostics: {
       providerMs,
       validationMs,
       lab: request.context.lab,
       hasExperiment: validatedExperiment !== null,
+      finishReason,
+      groundedCount: resolvedQuantities.length,
+      unitContradictions: contradictions.length,
     },
   };
 }

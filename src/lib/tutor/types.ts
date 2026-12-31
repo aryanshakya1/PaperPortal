@@ -11,6 +11,14 @@ export interface TutorEquation {
   readonly latex: string;
 }
 
+export interface TutorGroundedQuantity {
+  readonly id: string;
+  readonly label: string;
+  readonly formatted: string;
+  readonly unit: string;
+  readonly source: "current" | "proposed";
+}
+
 export interface ProjectileTutorSnapshot {
   readonly lab: "projectile";
   readonly workspace: TutorWorkspace;
@@ -250,6 +258,8 @@ export interface TutorAnswerPayload {
   readonly equations: readonly TutorEquation[];
   readonly experiment: ValidatedExperimentAction | null;
   readonly followUpQuestions: readonly string[];
+  readonly groundedQuantities?: readonly TutorGroundedQuantity[];
+  readonly unitWarning?: string | null;
 }
 
 export interface TutorApiErrorBody {
@@ -274,6 +284,8 @@ export interface TutorChatMessage {
   readonly equations?: readonly TutorEquation[];
   readonly experiment?: ValidatedExperimentAction | null;
   readonly followUpQuestions?: readonly string[];
+  readonly groundedQuantities?: readonly TutorGroundedQuantity[];
+  readonly unitWarning?: string | null;
   readonly applied?: boolean;
   readonly undone?: boolean;
   readonly error?: TutorApiErrorBody;

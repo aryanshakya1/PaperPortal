@@ -132,9 +132,15 @@ export const rawExperimentProposalSchema = z.object({
   changes: rawExperimentChangesSchema,
 });
 
+export const quantityReferenceSchema = z.object({
+  source: z.enum(["current", "proposed"]),
+  quantity: z.string().trim().min(1).max(40),
+});
+
 export const rawTutorModelResponseSchema = z.object({
   answer: z.string().trim().min(1).max(TUTOR_LIMITS.maxAnswerChars),
   equations: z.array(tutorEquationSchema).max(TUTOR_LIMITS.maxEquations).default([]),
+  quantityReferences: z.array(quantityReferenceSchema).max(6).default([]),
   experiment: rawExperimentProposalSchema.nullable().default(null),
   followUpQuestions: z.array(z.string().trim().min(1).max(120)).max(TUTOR_LIMITS.maxFollowUps).default([]),
 });
@@ -164,6 +170,19 @@ export const TUTOR_RESPONSE_JSON_SCHEMA = {
           latex: { type: "string" },
         },
         required: ["label", "latex"],
+      },
+    },
+    quantityReferences: {
+      type: "array",
+      description:
+        "0 to 6 allowlisted physical quantity references to display with canonical SI units computed by the physics engine.",
+      items: {
+        type: "object",
+        properties: {
+          source: { type: "string", enum: ["current", "proposed"] },
+          quantity: { type: "string" },
+        },
+        required: ["source", "quantity"],
       },
     },
     experiment: {

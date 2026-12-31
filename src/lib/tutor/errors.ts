@@ -3,6 +3,7 @@ export class TutorServiceError extends Error {
   readonly code: string;
   readonly retryable: boolean;
   readonly retryAfterSeconds?: number;
+  readonly upstreamStatus?: number;
 
   constructor(options: {
     status: number;
@@ -10,6 +11,7 @@ export class TutorServiceError extends Error {
     message: string;
     retryable: boolean;
     retryAfterSeconds?: number;
+    upstreamStatus?: number;
   }) {
     super(options.message);
     this.name = "TutorServiceError";
@@ -17,6 +19,7 @@ export class TutorServiceError extends Error {
     this.code = options.code;
     this.retryable = options.retryable;
     this.retryAfterSeconds = options.retryAfterSeconds;
+    this.upstreamStatus = options.upstreamStatus;
   }
 }
 
@@ -46,7 +49,7 @@ export function mapTutorProviderError(err: unknown): TutorServiceError {
   ) {
     return new TutorServiceError({
       status: 504,
-      code: "TIMEOUT",
+      code: "PROVIDER_TIMEOUT",
       message: "PaperPortal took too long to answer. Please try again.",
       retryable: true,
     });
@@ -60,10 +63,11 @@ export function mapTutorProviderError(err: unknown): TutorServiceError {
   ) {
     return new TutorServiceError({
       status: 429,
-      code: "PROVIDER_QUOTA",
-      message: "The AI tutor is temporarily busy or out of quota. Please try again shortly.",
+      code: "RATE_LIMITED",
+      message: "The tutor is receiving too many requests. Please try again shortly.",
       retryable: true,
       retryAfterSeconds: 15,
+      upstreamStatus: Number.isFinite(statusVal) ? statusVal : undefined,
     });
   }
 
@@ -76,25 +80,28 @@ export function mapTutorProviderError(err: unknown): TutorServiceError {
   ) {
     return new TutorServiceError({
       status: 500,
-      code: "PROVIDER_AUTH",
+      code: "CONFIGURATION_ERROR",
       message: "The AI tutor is not configured properly on this server.",
       retryable: false,
+      upstreamStatus: Number.isFinite(statusVal) ? statusVal : undefined,
     });
   }
 
   if (statusVal === 404 || (rawMsg.includes("model") && rawMsg.includes("not found"))) {
     return new TutorServiceError({
       status: 500,
-      code: "MODEL_UNAVAILABLE",
+      code: "CONFIGURATION_ERROR",
       message: "The configured tutor model is currently unavailable.",
       retryable: false,
+      upstreamStatus: Number.isFinite(statusVal) ? statusVal : undefined,
     });
   }
 
   return new TutorServiceError({
     status: 502,
-    code: "PROVIDER_ERROR",
-    message: "We couldn't get a tutor answer right now. Please try again.",
+    code: "PROVIDER_UNAVAILABLE",
+    message: "The tutor is temporarily unavailable. Your experiment is still available.",
     retryable: true,
+    upstreamStatus: Number.isFinite(statusVal) ? statusVal : undefined,
   });
 }

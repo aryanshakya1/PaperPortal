@@ -36,11 +36,13 @@ function fmt(value: number, decimals: number = 2): string {
  * ticking does not mark prior tutor answers as stale.
  */
 export function buildTutorSnapshotKey(snapshot: TutorContextSnapshot): string {
+  const discoveryTag = snapshot.activeDiscovery ?? "none";
   if (snapshot.lab === "projectile") {
     const p = snapshot.parameters;
     return [
       "projectile",
       snapshot.environment,
+      discoveryTag,
       cleanNumber(p.initialVelocity, 3),
       cleanNumber(p.launchAngle, 3),
       cleanNumber(p.initialHeight, 3),
@@ -53,6 +55,7 @@ export function buildTutorSnapshotKey(snapshot: TutorContextSnapshot): string {
     return [
       "pendulum",
       snapshot.environment,
+      discoveryTag,
       cleanNumber(p.length, 3),
       cleanNumber(p.releaseAngle, 3),
       cleanNumber(p.mass, 3),
@@ -63,6 +66,7 @@ export function buildTutorSnapshotKey(snapshot: TutorContextSnapshot): string {
   const p = snapshot.parameters;
   return [
     "spring",
+    discoveryTag,
     cleanNumber(p.mass, 3),
     cleanNumber(p.springConstant, 3),
     cleanNumber(p.initialDisplacement, 3),
@@ -226,11 +230,11 @@ function buildServerSpringPhysics(
       regimeLabel: predictions.regimeLabel,
       naturalOmega: cleanNumber(predictions.naturalOmega, 4),
       naturalFrequency: cleanNumber(predictions.naturalFrequency, 4),
-      naturalPeriod: cleanNumber(predictions.naturalPeriod, 4),
+      naturalPeriod: cleanNumber(predictions.naturalPeriod, 5),
       criticalDamping: cleanNumber(predictions.criticalDamping, 4),
       dampingRatio: cleanNumber(predictions.dampingRatio, 4),
       dampedPeriod:
-        predictions.dampedPeriod === null ? null : cleanNumber(predictions.dampedPeriod, 4),
+        predictions.dampedPeriod === null ? null : cleanNumber(predictions.dampedPeriod, 5),
       displacementBound: cleanNumber(predictions.displacementBound, 4),
       maxUndampedSpeed: cleanNumber(predictions.maxUndampedSpeed, 4),
       initialEnergy: cleanNumber(predictions.initialEnergy, 4),

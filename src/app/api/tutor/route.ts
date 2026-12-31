@@ -34,6 +34,10 @@ function logDiagnostics(payload: {
   validationMs: number;
   totalMs: number;
   hasExperiment: boolean;
+  finishReason?: string;
+  groundedCount?: number;
+  unitContradictions?: number;
+  upstreamStatus?: number;
   outcome: string;
 }) {
   if (process.env.NODE_ENV !== "production") {
@@ -159,6 +163,9 @@ export async function POST(request: Request) {
       validationMs: diagnostics.validationMs,
       totalMs: Date.now() - requestStart,
       hasExperiment: diagnostics.hasExperiment,
+      finishReason: diagnostics.finishReason,
+      groundedCount: diagnostics.groundedCount,
+      unitContradictions: diagnostics.unitContradictions,
       outcome: "OK",
     });
     return jsonNoStore({ success: true, result: answer }, 200);
@@ -171,6 +178,7 @@ export async function POST(request: Request) {
         validationMs: 0,
         totalMs: Date.now() - requestStart,
         hasExperiment: false,
+        upstreamStatus: err.upstreamStatus,
         outcome: err.code,
       });
       return jsonNoStore(
