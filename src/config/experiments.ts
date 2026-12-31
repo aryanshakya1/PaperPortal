@@ -25,10 +25,11 @@ export const EXPERIMENTS: ExperimentMeta[] = [
     id: "pendulum",
     title: "Simple Pendulum",
     description:
-      "Discover how length and gravity affect oscillation.",
-    concepts: ["Periodic motion", "Energy"],
-    status: "upcoming",
-    statusLabel: "Coming soon",
+      "Discover how length, amplitude and gravity govern nonlinear oscillation.",
+    concepts: ["Periodic motion", "Energy", "Nonlinear"],
+    status: "preview",
+    statusLabel: "Interactive lab",
+    href: "/lab/pendulum",
   },
   {
     id: "spring",

@@ -4,14 +4,20 @@ import {
   PROJECTILE_BOUNDS,
   type GravityPresetId,
 } from "@/lib/physics";
+import {
+  DEFAULT_PENDULUM_PARAMETERS,
+  PENDULUM_BOUNDS,
+} from "@/lib/physics/pendulum";
 import type { EnvironmentId } from "@/lib/lab/projectile-lab";
 import {
   getExperimentTitle,
   isSupportedClassification,
   type NormalizedParameter,
+  type NormalizedPendulumParameter,
   type NormalizedRecognition,
   type ParameterKey,
   type ParameterSource,
+  type PendulumParameterKey,
   type RawDiagramRecognition,
   type RecognizedMeasurement,
 } from "./types";
@@ -115,6 +121,153 @@ function normalizeSingleMeasurement(
   };
 }
 
+function normalizePendulumParameters(
+  raw: RawDiagramRecognition,
+  warnings: string[]
+): Readonly<Record<PendulumParameterKey, NormalizedPendulumParameter>> {
+  const missingMeas: RecognizedMeasurement = {
+    value: null,
+    unit: null,
+    status: "missing",
+    evidence: null,
+  };
+
+  const makePendulumField = (
+    key: PendulumParameterKey,
+    label: string,
+    targetUnit: string,
+    meas: RecognizedMeasurement,
+    unitKey: ParameterKey,
+    defaultValue: number,
+    defaultNote: string
+  ): NormalizedPendulumParameter => {
+    if (meas.value === null || meas.status === "missing") {
+      return {
+        key,
+        label,
+        targetUnit,
+        value: defaultValue,
+        source: "suggested",
+        originalValue: null,
+        originalUnit: null,
+        evidence: null,
+        converted: false,
+        note: defaultNote,
+        issue: null,
+        requiresConfirmation: false,
+      };
+    }
+
+    const conversion = normalizeMeasurementUnit(unitKey, meas.value, meas.unit);
+    if (!conversion.success) {
+      return {
+        key,
+        label,
+        targetUnit,
+        value: null,
+        source: "uncertain",
+        originalValue: meas.value,
+        originalUnit: meas.unit,
+        evidence: meas.evidence,
+        converted: false,
+        note: meas.unit ? `Original measurement: ${meas.value} ${meas.unit}` : null,
+        issue: conversion.reason,
+        requiresConfirmation: true,
+      };
+    }
+
+    const bounds = PENDULUM_BOUNDS[key];
+    const boundsIssue =
+      !Number.isFinite(conversion.normalizedValue) ||
+      conversion.normalizedValue < bounds.min ||
+      conversion.normalizedValue > bounds.max
+        ? `Out of supported range (${bounds.min}–${bounds.max} ${bounds.unit}).`
+        : null;
+
+    const source: ParameterSource = meas.status === "uncertain" ? "uncertain" : meas.status;
+    return {
+      key,
+      label,
+      targetUnit,
+      value: conversion.normalizedValue,
+      source,
+      originalValue: meas.value,
+      originalUnit: conversion.canonicalOriginalUnit,
+      evidence: meas.evidence,
+      converted: conversion.converted,
+      note: conversion.converted
+        ? `Original measurement: ${meas.value} ${conversion.canonicalOriginalUnit}`
+        : null,
+      issue:
+        boundsIssue ??
+        (source === "uncertain" ? "Please confirm this uncertain reading." : null),
+      requiresConfirmation: boundsIssue !== null || source === "uncertain",
+    };
+  };
+
+  const length = makePendulumField(
+    "length",
+    "String length",
+    "m",
+    raw.parameters.length ?? missingMeas,
+    "initialHeight",
+    DEFAULT_PENDULUM_PARAMETERS.length,
+    "1 m is suggested because no string length was labeled."
+  );
+
+  const releaseAngle = makePendulumField(
+    "releaseAngle",
+    "Release angle",
+    "°",
+    raw.parameters.launchAngle,
+    "launchAngle",
+    DEFAULT_PENDULUM_PARAMETERS.releaseAngle,
+    "30° is suggested because no release angle was labeled."
+  );
+
+  const mass = makePendulumField(
+    "mass",
+    "Bob mass",
+    "kg",
+    raw.parameters.mass,
+    "mass",
+    DEFAULT_PENDULUM_PARAMETERS.mass,
+    "1 kg is suggested. Mass does not affect ideal pendulum period, only energy and tension."
+  );
+
+  let gravity = makePendulumField(
+    "gravity",
+    "Gravity",
+    "m/s²",
+    raw.parameters.gravity,
+    "gravity",
+    DEFAULT_PENDULUM_PARAMETERS.gravity,
+    "Earth gravity (9.81 m/s²) is suggested because no value was provided."
+  );
+
+  if (
+    raw.environment !== "unknown" &&
+    (raw.parameters.gravity.value === null || raw.parameters.gravity.status === "missing")
+  ) {
+    const preset = GRAVITY_PRESETS[raw.environment];
+    gravity = {
+      ...gravity,
+      value: preset.gravity,
+      source: "inferred",
+      note: `${preset.name} gravity inferred from environment label in the diagram.`,
+    };
+  } else if (raw.environment !== "unknown" && gravity.value !== null) {
+    const preset = GRAVITY_PRESETS[raw.environment];
+    if (Math.abs(gravity.value - preset.gravity) > 0.25) {
+      warnings.push(
+        `Diagram mentions ${preset.name} (${preset.gravity} m/s²), but specifies g = ${Number(gravity.value.toFixed(2))} m/s². Please confirm which value to use.`
+      );
+    }
+  }
+
+  return { length, releaseAngle, mass, gravity };
+}
+
 /**
  * Converts a validated raw Gemini extraction into a scientifically normalized,
  * provenance-tracked configuration ready for human review.
@@ -125,6 +278,34 @@ export function normalizeDiagramRecognition(
 ): NormalizedRecognition {
   const warnings = [...raw.warnings];
   const isSupported = isSupportedClassification(raw.classification);
+
+  if (raw.classification === "simple_pendulum") {
+    const pendulumParameters = normalizePendulumParameters(raw, warnings);
+    const environment: EnvironmentId =
+      raw.environment !== "unknown" &&
+      pendulumParameters.gravity.value !== null &&
+      Math.abs(pendulumParameters.gravity.value - GRAVITY_PRESETS[raw.environment].gravity) <= 0.05
+        ? raw.environment
+        : resolveEnvironmentFromGravity(pendulumParameters.gravity.value);
+
+    return {
+      classification: raw.classification,
+      isSupported: true,
+      experimentTitle: getExperimentTitle(raw.classification),
+      environment,
+      recognizedEnvironment: raw.environment,
+      parameters: {
+        initialVelocity: normalizeSingleMeasurement("initialVelocity", raw.parameters.initialVelocity),
+        launchAngle: normalizeSingleMeasurement("launchAngle", raw.parameters.launchAngle),
+        initialHeight: normalizeSingleMeasurement("initialHeight", raw.parameters.initialHeight),
+        gravity: normalizeSingleMeasurement("gravity", raw.parameters.gravity),
+        mass: normalizeSingleMeasurement("mass", raw.parameters.mass),
+      },
+      pendulumParameters,
+      warnings,
+      summary: raw.summary,
+    };
+  }
 
   let initialVelocity = normalizeSingleMeasurement(
     "initialVelocity",

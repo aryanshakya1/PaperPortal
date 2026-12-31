@@ -1,5 +1,10 @@
 export interface SampleSketchConfig {
-  readonly id: "projectile-motion" | "elevated-launch" | "free-fall";
+  readonly id:
+    | "projectile-motion"
+    | "elevated-launch"
+    | "free-fall"
+    | "simple-pendulum"
+    | "long-pendulum";
   readonly title: string;
   readonly description: string;
   readonly imagePath: string;
@@ -36,5 +41,21 @@ export const SAMPLE_SKETCHES: readonly SampleSketchConfig[] = [
     imagePath: "/samples/free-fall.png",
     fileName: "free-fall.png",
     labelsSummary: "v₀ = 0 m/s · h₀ = 45 m · g = 9.81 m/s²",
+  },
+  {
+    id: "simple-pendulum",
+    title: "Simple Pendulum",
+    description: "Single bob swinging from 30° with length, mass in grams, and gravity.",
+    imagePath: "/samples/simple-pendulum.png",
+    fileName: "simple-pendulum.png",
+    labelsSummary: "L = 1 m · θ = 30° · m = 500 g · g = 9.81 m/s²",
+  },
+  {
+    id: "long-pendulum",
+    title: "Long Pendulum",
+    description: "200 cm pendulum released from 45° with gravity left unspecified.",
+    imagePath: "/samples/long-pendulum.png",
+    fileName: "long-pendulum.png",
+    labelsSummary: "L = 200 cm · θ = 45° · m = 1 kg",
   },
 ] as const;

@@ -1,5 +1,6 @@
 import type { EnvironmentId } from "@/lib/lab/projectile-lab";
 import type { ProjectileParameters } from "@/lib/physics";
+import type { PendulumParameters } from "@/lib/physics/pendulum";
 
 export type RecognitionStatus = "detected" | "inferred" | "missing" | "uncertain";
 
@@ -17,6 +18,7 @@ export type ExperimentClassification =
   | "horizontal_launch"
   | "vertical_launch"
   | "free_fall"
+  | "simple_pendulum"
   | "unsupported"
   | "unrelated"
   | "ambiguous";
@@ -26,7 +28,10 @@ export type SupportedClassification =
   | "elevated_projectile"
   | "horizontal_launch"
   | "vertical_launch"
-  | "free_fall";
+  | "free_fall"
+  | "simple_pendulum";
+
+export type PendulumParameterKey = Exclude<keyof PendulumParameters, "initialAngularVelocity">;
 
 export type RecognizedEnvironment = "earth" | "moon" | "mars" | "jupiter" | "unknown";
 
@@ -45,6 +50,7 @@ export interface RawDiagramRecognition {
     readonly initialHeight: RecognizedMeasurement;
     readonly gravity: RecognizedMeasurement;
     readonly mass: RecognizedMeasurement;
+    readonly length?: RecognizedMeasurement;
   };
   readonly environment: RecognizedEnvironment;
   readonly warnings: readonly string[];
@@ -74,6 +80,21 @@ export interface NormalizedParameter {
   readonly requiresConfirmation: boolean;
 }
 
+export interface NormalizedPendulumParameter {
+  readonly key: PendulumParameterKey;
+  readonly label: string;
+  readonly targetUnit: string;
+  readonly value: number | null;
+  readonly source: ParameterSource;
+  readonly originalValue: number | null;
+  readonly originalUnit: string | null;
+  readonly evidence: string | null;
+  readonly converted: boolean;
+  readonly note: string | null;
+  readonly issue: string | null;
+  readonly requiresConfirmation: boolean;
+}
+
 export interface NormalizedRecognition {
   readonly classification: ExperimentClassification;
   readonly isSupported: boolean;
@@ -81,6 +102,7 @@ export interface NormalizedRecognition {
   readonly environment: EnvironmentId;
   readonly recognizedEnvironment: RecognizedEnvironment;
   readonly parameters: Readonly<Record<ParameterKey, NormalizedParameter>>;
+  readonly pendulumParameters?: Readonly<Record<PendulumParameterKey, NormalizedPendulumParameter>>;
   readonly warnings: readonly string[];
   readonly summary: string;
 }
@@ -108,6 +130,7 @@ export const SUPPORTED_CLASSIFICATIONS: readonly SupportedClassification[] = [
   "horizontal_launch",
   "vertical_launch",
   "free_fall",
+  "simple_pendulum",
 ];
 
 export function isSupportedClassification(
@@ -128,6 +151,8 @@ export function getExperimentTitle(classification: ExperimentClassification): st
       return "Vertical Launch";
     case "free_fall":
       return "Free Fall";
+    case "simple_pendulum":
+      return "Simple Pendulum";
     case "unsupported":
       return "Unsupported Experiment";
     case "unrelated":

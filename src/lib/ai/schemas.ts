@@ -32,6 +32,7 @@ export const rawDiagramRecognitionSchema = z
       "horizontal_launch",
       "vertical_launch",
       "free_fall",
+      "simple_pendulum",
       "unsupported",
       "unrelated",
       "ambiguous",
@@ -43,6 +44,7 @@ export const rawDiagramRecognitionSchema = z
         initialHeight: measurementSchema,
         gravity: measurementSchema,
         mass: measurementSchema,
+        length: measurementSchema.optional(),
       })
       .strict(),
     environment: z.enum(["earth", "moon", "mars", "jupiter", "unknown"]),
@@ -83,6 +85,7 @@ export const GEMINI_RESPONSE_JSON_SCHEMA = {
         "horizontal_launch",
         "vertical_launch",
         "free_fall",
+        "simple_pendulum",
         "unsupported",
         "unrelated",
         "ambiguous",
@@ -96,6 +99,7 @@ export const GEMINI_RESPONSE_JSON_SCHEMA = {
         initialHeight: measurementJsonSchema,
         gravity: measurementJsonSchema,
         mass: measurementJsonSchema,
+        length: measurementJsonSchema,
       },
       required: [
         "initialVelocity",
@@ -103,6 +107,7 @@ export const GEMINI_RESPONSE_JSON_SCHEMA = {
         "initialHeight",
         "gravity",
         "mass",
+        "length",
       ],
     },
     environment: {

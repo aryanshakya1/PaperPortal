@@ -17,13 +17,16 @@ import {
   validateProjectileParameters,
   type ProjectileParameters,
 } from "@/lib/physics";
+import { validatePendulumParameters } from "@/lib/physics/pendulum";
 import type { PreparedSketch } from "@/lib/scanner";
 import {
   buildLabTransferQuery,
   type NormalizedRecognition,
   type ParameterKey,
   type ParameterSource,
+  type PendulumParameterKey,
 } from "@/lib/recognition";
+import { buildPendulumTransferQuery } from "@/lib/recognition/pendulum-transfer";
 
 const FIELD_ORDER: readonly ParameterKey[] = [
   "initialVelocity",
@@ -31,6 +34,13 @@ const FIELD_ORDER: readonly ParameterKey[] = [
   "initialHeight",
   "gravity",
   "mass",
+];
+
+const PENDULUM_FIELD_ORDER: readonly PendulumParameterKey[] = [
+  "length",
+  "releaseAngle",
+  "mass",
+  "gravity",
 ];
 
 function formatInitialDraft(value: number | null): string {
@@ -124,9 +134,83 @@ export function RecognitionReview({
     }));
   };
 
+  const isPendulum =
+    recognition.classification === "simple_pendulum" &&
+    Boolean(recognition.pendulumParameters);
+
+  const [pendulumDrafts, setPendulumDrafts] = useState<Record<PendulumParameterKey, string>>(() => ({
+    length: formatInitialDraft(recognition.pendulumParameters?.length.value ?? null),
+    releaseAngle: formatInitialDraft(recognition.pendulumParameters?.releaseAngle.value ?? null),
+    mass: formatInitialDraft(recognition.pendulumParameters?.mass.value ?? null),
+    gravity: formatInitialDraft(recognition.pendulumParameters?.gravity.value ?? null),
+  }));
+
+  const [pendulumSources, setPendulumSources] = useState<Record<PendulumParameterKey, ParameterSource>>(() => ({
+    length: recognition.pendulumParameters?.length.source ?? "suggested",
+    releaseAngle: recognition.pendulumParameters?.releaseAngle.source ?? "suggested",
+    mass: recognition.pendulumParameters?.mass.source ?? "suggested",
+    gravity: recognition.pendulumParameters?.gravity.source ?? "suggested",
+  }));
+
+  const [pendulumConfirmed, setPendulumConfirmed] = useState<Partial<Record<PendulumParameterKey, boolean>>>({});
+
+  const pendulumValidation = useMemo(() => {
+    const numOrNaN = (s: string) => (s.trim() === "" ? NaN : Number(s));
+    return validatePendulumParameters({
+      length: numOrNaN(pendulumDrafts.length),
+      releaseAngle: numOrNaN(pendulumDrafts.releaseAngle),
+      mass: numOrNaN(pendulumDrafts.mass),
+      gravity: numOrNaN(pendulumDrafts.gravity),
+      initialAngularVelocity: 0,
+    });
+  }, [pendulumDrafts]);
+
+  const pendulumFieldErrors = useMemo(() => {
+    const map: Partial<Record<PendulumParameterKey, string>> = {};
+    if (!pendulumValidation.success) {
+      for (const err of pendulumValidation.errors) {
+        map[err.field as PendulumParameterKey] = err.message;
+      }
+    }
+    return map;
+  }, [pendulumValidation]);
+
+  const pendulumUnconfirmed = PENDULUM_FIELD_ORDER.some(
+    (key) => pendulumSources[key] === "uncertain" && !pendulumConfirmed[key]
+  );
+
+  const canOpenPendulum = pendulumValidation.success && !pendulumUnconfirmed;
+
+  const handlePendulumFieldChange = (key: PendulumParameterKey, nextValue: string) => {
+    setPendulumDrafts((prev) => ({ ...prev, [key]: nextValue }));
+    setPendulumSources((prev) => ({ ...prev, [key]: nextValue.trim() === "" ? "missing" : "edited" }));
+    setPendulumConfirmed((prev) => ({ ...prev, [key]: true }));
+  };
+
+  const handlePendulumConfirm = (key: PendulumParameterKey) => {
+    setPendulumConfirmed((prev) => ({ ...prev, [key]: true }));
+    setPendulumSources((prev) => ({
+      ...prev,
+      [key]: prev[key] === "uncertain" ? "edited" : prev[key],
+    }));
+  };
+
+  const handleOpenPendulum = () => {
+    if (!pendulumValidation.success || pendulumUnconfirmed) return;
+    const query = buildPendulumTransferQuery(
+      pendulumValidation.data,
+      prepared.source === "sample" ? "sample" : "scan"
+    );
+    router.push(`/lab/pendulum?${query}`);
+  };
+
   const handlePresetGravity = (presetKey: "earth" | "moon" | "mars" | "jupiter") => {
     const g = GRAVITY_PRESETS[presetKey].gravity;
-    handleFieldChange("gravity", String(g));
+    if (isPendulum) {
+      handlePendulumFieldChange("gravity", String(g));
+    } else {
+      handleFieldChange("gravity", String(g));
+    }
   };
 
   const handleOpenSimulation = () => {
@@ -290,49 +374,99 @@ export function RecognitionReview({
 
         {/* Right: editable scientific parameters */}
         <div className="flex flex-col gap-3 lg:col-span-7">
-          {FIELD_ORDER.map((key) => {
-            const param = recognition.parameters[key];
-            const issue =
-              fieldErrors[key] ??
-              (sources[key] === "uncertain" && !confirmedFields[key]
-                ? param.issue
-                : null);
+          {isPendulum && recognition.pendulumParameters ? (
+            <>
+              {PENDULUM_FIELD_ORDER.map((key) => {
+                const param = recognition.pendulumParameters![key];
+                const issue =
+                  pendulumFieldErrors[key] ??
+                  (pendulumSources[key] === "uncertain" && !pendulumConfirmed[key]
+                    ? param.issue
+                    : null);
 
-            return (
-              <ParameterReviewField
-                key={key}
-                fieldKey={key}
-                label={param.label}
-                unit={param.targetUnit}
-                draftValue={drafts[key]}
-                source={sources[key]}
-                note={param.note}
-                issue={issue}
-                confirmed={Boolean(confirmedFields[key])}
-                needsConfirmation={sources[key] === "uncertain"}
-                onChange={(val) => handleFieldChange(key, val)}
-                onConfirm={() => handleConfirmField(key)}
-              />
-            );
-          })}
+                return (
+                  <ParameterReviewField
+                    key={key}
+                    fieldKey={key}
+                    label={param.label}
+                    unit={param.targetUnit}
+                    draftValue={pendulumDrafts[key]}
+                    source={pendulumSources[key]}
+                    note={param.note}
+                    issue={issue}
+                    confirmed={Boolean(pendulumConfirmed[key])}
+                    needsConfirmation={pendulumSources[key] === "uncertain"}
+                    onChange={(val) => handlePendulumFieldChange(key, val)}
+                    onConfirm={() => handlePendulumConfirm(key)}
+                  />
+                );
+              })}
 
-          <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-[var(--text-secondary)]">
-              {canOpenSimulation
-                ? "Parameters are validated and ready to simulate."
-                : "Resolve or confirm highlighted fields to open the simulation."}
-            </p>
-            <Button
-              variant="primary"
-              size="md"
-              onClick={handleOpenSimulation}
-              disabled={!canOpenSimulation}
-              className="shrink-0"
-            >
-              Open simulation
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </div>
+              <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-[var(--text-secondary)]">
+                  {canOpenPendulum
+                    ? "Pendulum parameters are validated and ready to simulate."
+                    : "Resolve or confirm highlighted fields to open the pendulum lab."}
+                </p>
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={handleOpenPendulum}
+                  disabled={!canOpenPendulum}
+                  className="shrink-0"
+                >
+                  Open pendulum lab
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              {FIELD_ORDER.map((key) => {
+                const param = recognition.parameters[key];
+                const issue =
+                  fieldErrors[key] ??
+                  (sources[key] === "uncertain" && !confirmedFields[key]
+                    ? param.issue
+                    : null);
+
+                return (
+                  <ParameterReviewField
+                    key={key}
+                    fieldKey={key}
+                    label={param.label}
+                    unit={param.targetUnit}
+                    draftValue={drafts[key]}
+                    source={sources[key]}
+                    note={param.note}
+                    issue={issue}
+                    confirmed={Boolean(confirmedFields[key])}
+                    needsConfirmation={sources[key] === "uncertain"}
+                    onChange={(val) => handleFieldChange(key, val)}
+                    onConfirm={() => handleConfirmField(key)}
+                  />
+                );
+              })}
+
+              <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-[var(--text-secondary)]">
+                  {canOpenSimulation
+                    ? "Parameters are validated and ready to simulate."
+                    : "Resolve or confirm highlighted fields to open the simulation."}
+                </p>
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={handleOpenSimulation}
+                  disabled={!canOpenSimulation}
+                  className="shrink-0"
+                >
+                  Open simulation
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

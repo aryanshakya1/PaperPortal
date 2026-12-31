@@ -13,25 +13,35 @@ Supported classifications:
 - "horizontal_launch": projectile launched horizontally from a height.
 - "vertical_launch": object launched vertically upward.
 - "free_fall": object dropped vertically from rest.
-- "unsupported": a recognizable physics diagram outside projectile motion and free fall (e.g., pendulum, spring-mass, circuit, optics, incline).
+- "simple_pendulum": an ideal single bob suspended on a fixed string/rod swinging under gravity (no damping, no driving force, not a double pendulum).
+- "unsupported": a recognizable physics diagram outside projectile motion, free fall, and simple pendulum (e.g., spring-mass, double pendulum, damped/driven pendulum, circuit, optics, incline).
 - "unrelated": not a physics diagram.
 - "ambiguous": cannot be interpreted reliably.
 
 Extraction rules:
-1. Extract values and units EXACTLY as written. Do NOT convert units (e.g., keep "72 km/h" as value 72, unit "km/h").
-2. Distinguish initial velocity (v0, v₀, u) from final speed.
-3. Distinguish initial height (h0, h₀, y0) from maximum height or horizontal distance.
-4. Distinguish launch angle (θ, theta) from impact angle.
-5. Distinguish the mass unit "g" (grams) from gravitational acceleration symbol "g".
-6. Do NOT invent missing numerical values. If a value is absent, set value: null, unit: null, status: "missing", evidence: null.
-7. If Earth gravity (9.81) or mass (1 kg) is NOT explicitly written in the image, mark it "missing" — do NOT claim it was detected.
-8. Only mark status "inferred" when strongly justified by explicit written context:
+1. Extract values and units EXACTLY as written. Do NOT convert units (e.g., keep "72 km/h" as value 72, unit "km/h"; keep "200 cm" as value 200, unit "cm"; keep "500 g" as value 500, unit "g").
+2. For projectile motion:
+   - Distinguish initial velocity (v0, v₀, u) from final speed.
+   - Distinguish initial height (h0, h₀, y0) from maximum height or horizontal distance.
+   - Distinguish launch angle (θ, theta) from impact angle.
+   - Set "length" to missing.
+3. For simple_pendulum:
+   - Put string/rod length (L, l, length) into "length" (do NOT confuse with bob diameter/radius).
+   - Put angular displacement from downward vertical (θ, θ₀, theta) into "launchAngle".
+   - Put bob mass (m, mass) into "mass".
+   - Put gravitational acceleration (g) into "gravity".
+   - Leave "initialVelocity" and "initialHeight" missing.
+   - If a diagram shows a double pendulum, damping, driving force, or explicit nonzero initial angular velocity, classify as "unsupported" or add a clear warning.
+4. Distinguish the mass unit "g" (grams) from gravitational acceleration symbol "g".
+5. Do NOT invent missing numerical values. If a value is absent, set value: null, unit: null, status: "missing", evidence: null.
+6. If Earth gravity (9.81) or mass (1 kg) is NOT explicitly written in the image, mark it "missing" — do NOT claim it was detected.
+7. Only mark status "inferred" when strongly justified by explicit written context:
    - Explicit "dropped from rest" / free fall -> initialVelocity: 0 m/s, status "inferred".
    - Explicit horizontal launch -> launchAngle: 0 deg, status "inferred".
    - Explicit vertical upward launch -> launchAngle: 90 deg, status "inferred".
    - Clear level launch and landing ground reference -> initialHeight: 0 m, status "inferred".
-9. Do NOT estimate angles or speeds by visually measuring the drawing's proportions.
-10. Keep evidence concise (a short transcription of the visible annotation).
-11. If quantities conflict or handwriting is unclear, mark status "uncertain" and add a brief warning.
-12. Set environment to "earth", "moon", "mars", or "jupiter" ONLY if explicitly mentioned; otherwise "unknown".
-13. For "unsupported" or "unrelated" images, leave all parameters missing and explain briefly in summary.`;
+8. Do NOT estimate angles, speeds, or lengths by visually measuring the drawing's proportions.
+9. Keep evidence concise (a short transcription of the visible annotation).
+10. If quantities conflict or handwriting is unclear, mark status "uncertain" and add a brief warning.
+11. Set environment to "earth", "moon", "mars", or "jupiter" ONLY if explicitly mentioned; otherwise "unknown".
+12. For "unsupported" or "unrelated" images, leave all parameters missing and explain briefly in summary.`;
