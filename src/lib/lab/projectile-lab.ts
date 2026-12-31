@@ -127,6 +127,11 @@ export type ProjectileLabAction =
       readonly initialVelocity: number;
       readonly launchAngle: number;
     }
+  | {
+      readonly type: "LOAD_EXPERIMENT";
+      readonly parameters: ProjectileParameters;
+      readonly environment: EnvironmentId;
+    }
   | { readonly type: "TOGGLE_DISPLAY"; readonly key: keyof DisplaySettings };
 
 function resolveEnvironmentForGravity(gravity: number): EnvironmentId {
@@ -317,6 +322,17 @@ export function projectileLabReducer(
         },
         elapsedTime: 0,
         status: "ready",
+      };
+    }
+
+    case "LOAD_EXPERIMENT": {
+      return {
+        ...state,
+        parameters: action.parameters,
+        environment: action.environment,
+        elapsedTime: 0,
+        status: "ready",
+        viewportMode: "auto",
       };
     }
 

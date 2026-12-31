@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   calculateProjectileState,
   calculateProjectileSummary,
   type ProjectileParameters,
 } from "@/lib/physics";
+import { parseLabTransferParams, type LabSource } from "@/lib/recognition/lab-transfer";
 import {
   INITIAL_PROJECTILE_LAB_STATE,
   projectileLabReducer,
@@ -25,7 +27,25 @@ import { EnergyDistribution } from "@/components/lab/EnergyDistribution";
 import { ModelAssumptionsModal } from "@/components/lab/ModelAssumptionsModal";
 
 export function ProjectileLabClient() {
-  const [state, dispatch] = useReducer(projectileLabReducer, INITIAL_PROJECTILE_LAB_STATE);
+  const searchParams = useSearchParams();
+  const initialTransfer = useMemo(
+    () => parseLabTransferParams(searchParams),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  const [state, dispatch] = useReducer(projectileLabReducer, INITIAL_PROJECTILE_LAB_STATE, (base) => {
+    if (!initialTransfer) return base;
+    return projectileLabReducer(base, {
+      type: "LOAD_EXPERIMENT",
+      parameters: initialTransfer.parameters,
+      environment: initialTransfer.environment,
+    });
+  });
+
+  const [loadedSource] = useState<LabSource | null>(
+    initialTransfer && initialTransfer.source !== "manual" ? initialTransfer.source : null
+  );
   const [hasValidationError, setHasValidationError] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -234,6 +254,16 @@ export function ProjectileLabClient() {
 
           {/* Primary scientific workspace */}
           <div className="order-1 flex min-w-0 flex-1 flex-col gap-3.5 lg:order-2">
+            {loadedSource && (
+              <div className="flex items-center gap-2 rounded-[10px] border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs text-emerald-900">
+                <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true" />
+                <span>
+                  {loadedSource === "sample"
+                    ? "Loaded from sample sketch — adjust parameters anytime."
+                    : "Loaded from sketch — review and launch when ready."}
+                </span>
+              </div>
+            )}
             <EnvironmentSelector
               activeEnvironment={state.environment}
               activeGravity={state.parameters.gravity}

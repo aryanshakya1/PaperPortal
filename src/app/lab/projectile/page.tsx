@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ProjectileLabClient } from "@/components/lab/ProjectileLabClient";
 
@@ -8,5 +9,15 @@ export const metadata: Metadata = {
 };
 
 export default function ProjectileLabPage() {
-  return <ProjectileLabClient />;
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-sm text-[var(--text-secondary)]">
+          Loading laboratory…
+        </div>
+      }
+    >
+      <ProjectileLabClient />
+    </Suspense>
+  );
 }
