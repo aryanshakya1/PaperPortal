@@ -2,11 +2,18 @@
 
 import { Check } from "lucide-react";
 import { PROJECTILE_BOUNDS } from "@/lib/physics";
-import type { ParameterKey, ParameterSource } from "@/lib/recognition/types";
+import { PENDULUM_BOUNDS } from "@/lib/physics/pendulum";
+import type {
+  ParameterKey,
+  ParameterSource,
+  PendulumParameterKey,
+} from "@/lib/recognition/types";
 import { ParameterSourceBadge } from "@/components/scanner/ParameterSourceBadge";
 
+type ReviewFieldKey = ParameterKey | PendulumParameterKey;
+
 interface ParameterReviewFieldProps {
-  readonly fieldKey: ParameterKey;
+  readonly fieldKey: ReviewFieldKey;
   readonly label: string;
   readonly unit: string;
   readonly draftValue: string;
@@ -17,6 +24,13 @@ interface ParameterReviewFieldProps {
   readonly needsConfirmation: boolean;
   readonly onChange: (value: string) => void;
   readonly onConfirm: () => void;
+}
+
+function getBounds(fieldKey: ReviewFieldKey): { min: number; max: number } {
+  if (fieldKey === "length" || fieldKey === "releaseAngle") {
+    return PENDULUM_BOUNDS[fieldKey];
+  }
+  return PROJECTILE_BOUNDS[fieldKey];
 }
 
 export function ParameterReviewField({
@@ -32,7 +46,7 @@ export function ParameterReviewField({
   onChange,
   onConfirm,
 }: ParameterReviewFieldProps) {
-  const bounds = PROJECTILE_BOUNDS[fieldKey];
+  const bounds = getBounds(fieldKey);
   const hasBorderIssue =
     source === "missing" || (source === "uncertain" && !confirmed) || Boolean(issue);
 
