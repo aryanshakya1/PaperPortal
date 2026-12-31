@@ -335,9 +335,14 @@ export function ProjectileCanvas({
           <span className="hidden font-[family-name:var(--font-mono)] text-[11px] text-slate-400 sm:inline">
             · True scale 1:1
           </span>
-          {status === "ready" && (
+          {status === "ready" && parameters.initialVelocity > 0 && (
             <span className="hidden rounded bg-[#17253F] px-2 py-0.5 text-[11px] text-sky-300 md:inline">
               Drag the arrow to aim
+            </span>
+          )}
+          {status === "ready" && parameters.initialVelocity === 0 && (
+            <span className="hidden rounded bg-[#17253F] px-2 py-0.5 text-[11px] text-slate-300 md:inline">
+              Stationary release (v₀ = 0 m/s)
             </span>
           )}
         </div>
@@ -550,8 +555,8 @@ export function ProjectileCanvas({
               />
             )}
 
-            {/* Launch angle arc (ready state) */}
-            {status === "ready" && parameters.launchAngle > 0 && (
+            {/* Launch angle arc (ready state, only when velocity > 0) */}
+            {status === "ready" && parameters.initialVelocity > 0 && parameters.launchAngle > 0 && (
               <path
                 d={`M ${launchPt.x + angleArcRadius} ${launchPt.y} A ${angleArcRadius} ${angleArcRadius} 0 0 0 ${angleArcEndX} ${angleArcEndY}`}
                 fill="none"
@@ -620,8 +625,8 @@ export function ProjectileCanvas({
               />
             )}
 
-            {/* Draggable launch-vector control during ready state */}
-            {status === "ready" && (
+            {/* Draggable launch-vector control during ready state (hidden at zero speed to avoid misleading horizontal arrow) */}
+            {status === "ready" && parameters.initialVelocity > 0 && (
               <g
                 onPointerDown={handleVectorPointerDown}
                 onPointerMove={handleVectorPointerMove}
@@ -655,6 +660,19 @@ export function ProjectileCanvas({
                   fillOpacity={isDraggingVector ? 0.45 : 0.25}
                 />
               </g>
+            )}
+
+            {/* Stationary label for free fall / zero initial velocity */}
+            {status === "ready" && parameters.initialVelocity === 0 && (
+              <text
+                x={launchPt.x + 14}
+                y={launchPt.y + 4}
+                fill="#E2E8F0"
+                fontSize={annotationFontSize}
+                fontFamily="var(--font-mono)"
+              >
+                v₀ = 0 m/s
+              </text>
             )}
 
             {/* Launch origin anchor */}

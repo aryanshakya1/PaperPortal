@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { ChartLine, Globe, Play, Sigma } from "lucide-react";
 import {
   calculateProjectileState,
   calculateProjectileSummary,
   type ProjectileParameters,
 } from "@/lib/physics";
-import { parseLabTransferParams, type LabSource } from "@/lib/recognition/lab-transfer";
 import {
   INITIAL_PROJECTILE_LAB_STATE,
   projectileLabReducer,
@@ -16,6 +16,12 @@ import {
   type PlaybackSpeed,
   type ViewportMode,
 } from "@/lib/lab/projectile-lab";
+import { parseLabTransferParams, type LabSource } from "@/lib/recognition/lab-transfer";
+import {
+  DISCOVERIES,
+  buildDiscoveryScenarios,
+  type DiscoveryId,
+} from "@/lib/discovery/discoveries";
 import { useSimulationClock } from "@/hooks/useSimulationClock";
 import { LabHeader } from "@/components/lab/LabHeader";
 import { ParameterPanel } from "@/components/lab/ParameterPanel";
@@ -25,6 +31,23 @@ import { PlaybackBar } from "@/components/lab/PlaybackBar";
 import { TelemetryBar } from "@/components/lab/TelemetryBar";
 import { EnergyDistribution } from "@/components/lab/EnergyDistribution";
 import { ModelAssumptionsModal } from "@/components/lab/ModelAssumptionsModal";
+import { CompareWorldsWorkspace } from "@/components/lab/compare/CompareWorldsWorkspace";
+import { ScientificGraphsWorkspace } from "@/components/lab/graphs/ScientificGraphsWorkspace";
+import { EquationInspector } from "@/components/lab/equations/EquationInspector";
+import { PhysicsDiscoveries } from "@/components/lab/discoveries/PhysicsDiscoveries";
+
+type WorkspaceMode = "simulation" | "compare" | "graphs" | "equations";
+
+const WORKSPACE_TABS: readonly {
+  readonly id: WorkspaceMode;
+  readonly label: string;
+  readonly icon: typeof Play;
+}[] = [
+  { id: "simulation", label: "Simulation", icon: Play },
+  { id: "compare", label: "Compare Worlds", icon: Globe },
+  { id: "graphs", label: "Graphs", icon: ChartLine },
+  { id: "equations", label: "Equations", icon: Sigma },
+];
 
 export function ProjectileLabClient() {
   const searchParams = useSearchParams();
@@ -43,6 +66,8 @@ export function ProjectileLabClient() {
     });
   });
 
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("simulation");
+  const [activeDiscoveryId, setActiveDiscoveryId] = useState<DiscoveryId | null>(null);
   const [loadedSource] = useState<LabSource | null>(
     initialTransfer && initialTransfer.source !== "manual" ? initialTransfer.source : null
   );
@@ -83,8 +108,9 @@ export function ProjectileLabClient() {
     dispatch({ type: "PAUSE" });
   }, []);
 
+  // Single-experiment clock pauses automatically while Compare Worlds uses its own shared clock.
   useSimulationClock({
-    status: state.status,
+    status: workspaceMode === "compare" ? "paused" : state.status,
     elapsedTime: state.elapsedTime,
     timeOfFlight: summary.timeOfFlight,
     playbackSpeed: state.playbackSpeed,
@@ -92,7 +118,6 @@ export function ProjectileLabClient() {
     onVisibilityPause: handleVisibilityPause,
   });
 
-  // Track native fullscreen changes and sync state cleanly.
   useEffect(() => {
     const handleFsChange = () => {
       const active = Boolean(document.fullscreenElement);
@@ -143,7 +168,6 @@ export function ProjectileLabClient() {
     setIsCssExpanded(true);
   }, [isCssExpanded]);
 
-  // Keyboard shortcuts: Space (play/pause), R (reset), Escape (exit expanded mode).
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -159,7 +183,7 @@ export function ProjectileLabClient() {
         return;
       }
 
-      if (isEditable || helpOpen) return;
+      if (isEditable || helpOpen || workspaceMode === "compare") return;
 
       if (event.code === "Space" && tag !== "button" && tag !== "a") {
         event.preventDefault();
@@ -180,7 +204,47 @@ export function ProjectileLabClient() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [hasValidationError, helpOpen, isCssExpanded, state.status, summary.timeOfFlight]);
+  }, [hasValidationError, helpOpen, isCssExpanded, state.status, summary.timeOfFlight, workspaceMode]);
+
+  const handleWorkspaceChange = (nextMode: WorkspaceMode) => {
+    if (nextMode === "compare" && state.status === "running") {
+      dispatch({ type: "PAUSE" });
+    }
+    if (nextMode !== "compare") {
+      setActiveDiscoveryId(null);
+    }
+    setWorkspaceMode(nextMode);
+  };
+
+  const handleRunDiscovery = (id: DiscoveryId) => {
+    if (id === "energy-conservation") {
+      dispatch({
+        type: "JUMP_TO_APEX",
+        timeToApex: summary.timeToApex,
+        timeOfFlight: summary.timeOfFlight,
+      });
+      setActiveDiscoveryId(id);
+      setWorkspaceMode("graphs");
+      return;
+    }
+
+    if (state.status === "running") {
+      dispatch({ type: "PAUSE" });
+    }
+    setActiveDiscoveryId(id);
+    setWorkspaceMode("compare");
+  };
+
+  const activeDiscoveryOverlay = useMemo(() => {
+    if (!activeDiscoveryId || activeDiscoveryId === "energy-conservation") return null;
+    const meta = DISCOVERIES.find((d) => d.id === activeDiscoveryId);
+    if (!meta) return null;
+    return {
+      title: meta.title,
+      observation: meta.observation,
+      scenarios: buildDiscoveryScenarios(activeDiscoveryId, state.parameters),
+    };
+  }, [activeDiscoveryId, state.parameters]);
 
   const handleParameterChange = useCallback(
     (field: keyof ProjectileParameters, value: number) => {
@@ -213,6 +277,7 @@ export function ProjectileLabClient() {
   }, []);
 
   const handleResetParameters = useCallback(() => {
+    setActiveDiscoveryId(null);
     dispatch({ type: "RESET_PARAMETERS" });
   }, []);
 
@@ -235,7 +300,7 @@ export function ProjectileLabClient() {
             expandedActive ? "" : "lg:flex-row lg:items-start"
           }`}
         >
-          {/* Parameter controls (collapsible on mobile, hidden in fullscreen presentation) */}
+          {/* Parameter controls (shared across all workspace modes) */}
           {!expandedActive && (
             <div ref={paramsContainerRef} className="order-2 scroll-mt-16 lg:order-1">
               <ParameterPanel
@@ -264,68 +329,208 @@ export function ProjectileLabClient() {
                 </span>
               </div>
             )}
-            <EnvironmentSelector
-              activeEnvironment={state.environment}
-              activeGravity={state.parameters.gravity}
-              onSelect={handleEnvironmentSelect}
-            />
 
-            <ProjectileCanvas
-              parameters={state.parameters}
-              summary={summary}
-              currentState={currentState}
-              environment={state.environment}
-              status={state.status}
-              elapsedTime={state.elapsedTime}
-              display={state.display}
-              viewportMode={state.viewportMode}
-              onViewportModeChange={handleViewportModeChange}
-              onLaunchVectorChange={handleLaunchVectorChange}
-              isFullscreen={expandedActive}
-            />
+            {/* Laboratory workspace mode tabs */}
+            <div
+              role="tablist"
+              aria-label="Laboratory workspace view"
+              className="flex gap-1 overflow-x-auto rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-1 shadow-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {WORKSPACE_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const active = workspaceMode === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => handleWorkspaceChange(tab.id)}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-[9px] px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                      active
+                        ? "bg-[var(--accent)] text-white shadow-xs"
+                        : "text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-            <PlaybackBar
-              status={state.status}
-              elapsedTime={state.elapsedTime}
-              timeOfFlight={summary.timeOfFlight}
-              timeToApex={summary.timeToApex}
-              playbackSpeed={state.playbackSpeed}
-              hasValidationError={hasValidationError}
-              onLaunch={() =>
-                dispatch({ type: "LAUNCH", timeOfFlight: summary.timeOfFlight })
-              }
-              onPause={() => dispatch({ type: "PAUSE" })}
-              onResume={() =>
-                dispatch({ type: "RESUME", timeOfFlight: summary.timeOfFlight })
-              }
-              onRelaunch={() =>
-                dispatch({ type: "RELAUNCH", timeOfFlight: summary.timeOfFlight })
-              }
-              onReset={() => dispatch({ type: "RESET_PLAYBACK" })}
-              onSeek={(time) =>
-                dispatch({
-                  type: "SEEK",
-                  time,
-                  timeOfFlight: summary.timeOfFlight,
-                })
-              }
-              onJumpToApex={() =>
-                dispatch({
-                  type: "JUMP_TO_APEX",
-                  timeToApex: summary.timeToApex,
-                  timeOfFlight: summary.timeOfFlight,
-                })
-              }
-              onSpeedChange={handleSpeedChange}
-              onAdjustParameters={expandedActive ? undefined : handleOpenMobileParameters}
-            />
+            {workspaceMode === "compare" ? (
+              <CompareWorldsWorkspace
+                baseParameters={state.parameters}
+                activeDiscovery={activeDiscoveryOverlay}
+                onClearDiscovery={() => setActiveDiscoveryId(null)}
+              />
+            ) : workspaceMode === "graphs" ? (
+              <>
+                <ScientificGraphsWorkspace
+                  parameters={state.parameters}
+                  summary={summary}
+                  currentState={currentState}
+                  onSeek={(time) =>
+                    dispatch({
+                      type: "SEEK",
+                      time,
+                      timeOfFlight: summary.timeOfFlight,
+                    })
+                  }
+                />
+                <PlaybackBar
+                  status={state.status}
+                  elapsedTime={state.elapsedTime}
+                  timeOfFlight={summary.timeOfFlight}
+                  timeToApex={summary.timeToApex}
+                  playbackSpeed={state.playbackSpeed}
+                  hasValidationError={hasValidationError}
+                  onLaunch={() =>
+                    dispatch({ type: "LAUNCH", timeOfFlight: summary.timeOfFlight })
+                  }
+                  onPause={() => dispatch({ type: "PAUSE" })}
+                  onResume={() =>
+                    dispatch({ type: "RESUME", timeOfFlight: summary.timeOfFlight })
+                  }
+                  onRelaunch={() =>
+                    dispatch({ type: "RELAUNCH", timeOfFlight: summary.timeOfFlight })
+                  }
+                  onReset={() => dispatch({ type: "RESET_PLAYBACK" })}
+                  onSeek={(time) =>
+                    dispatch({
+                      type: "SEEK",
+                      time,
+                      timeOfFlight: summary.timeOfFlight,
+                    })
+                  }
+                  onJumpToApex={() =>
+                    dispatch({
+                      type: "JUMP_TO_APEX",
+                      timeToApex: summary.timeToApex,
+                      timeOfFlight: summary.timeOfFlight,
+                    })
+                  }
+                  onSpeedChange={handleSpeedChange}
+                  onAdjustParameters={expandedActive ? undefined : handleOpenMobileParameters}
+                />
+              </>
+            ) : workspaceMode === "equations" ? (
+              <>
+                <EquationInspector
+                  parameters={state.parameters}
+                  summary={summary}
+                  currentState={currentState}
+                />
+                <PlaybackBar
+                  status={state.status}
+                  elapsedTime={state.elapsedTime}
+                  timeOfFlight={summary.timeOfFlight}
+                  timeToApex={summary.timeToApex}
+                  playbackSpeed={state.playbackSpeed}
+                  hasValidationError={hasValidationError}
+                  onLaunch={() =>
+                    dispatch({ type: "LAUNCH", timeOfFlight: summary.timeOfFlight })
+                  }
+                  onPause={() => dispatch({ type: "PAUSE" })}
+                  onResume={() =>
+                    dispatch({ type: "RESUME", timeOfFlight: summary.timeOfFlight })
+                  }
+                  onRelaunch={() =>
+                    dispatch({ type: "RELAUNCH", timeOfFlight: summary.timeOfFlight })
+                  }
+                  onReset={() => dispatch({ type: "RESET_PLAYBACK" })}
+                  onSeek={(time) =>
+                    dispatch({
+                      type: "SEEK",
+                      time,
+                      timeOfFlight: summary.timeOfFlight,
+                    })
+                  }
+                  onJumpToApex={() =>
+                    dispatch({
+                      type: "JUMP_TO_APEX",
+                      timeToApex: summary.timeToApex,
+                      timeOfFlight: summary.timeOfFlight,
+                    })
+                  }
+                  onSpeedChange={handleSpeedChange}
+                  onAdjustParameters={expandedActive ? undefined : handleOpenMobileParameters}
+                />
+              </>
+            ) : (
+              <>
+                <EnvironmentSelector
+                  activeEnvironment={state.environment}
+                  activeGravity={state.parameters.gravity}
+                  onSelect={handleEnvironmentSelect}
+                />
 
-            <TelemetryBar summary={summary} currentState={currentState} />
+                <ProjectileCanvas
+                  parameters={state.parameters}
+                  summary={summary}
+                  currentState={currentState}
+                  environment={state.environment}
+                  status={state.status}
+                  elapsedTime={state.elapsedTime}
+                  display={state.display}
+                  viewportMode={state.viewportMode}
+                  onViewportModeChange={handleViewportModeChange}
+                  onLaunchVectorChange={handleLaunchVectorChange}
+                  isFullscreen={expandedActive}
+                />
+
+                <PlaybackBar
+                  status={state.status}
+                  elapsedTime={state.elapsedTime}
+                  timeOfFlight={summary.timeOfFlight}
+                  timeToApex={summary.timeToApex}
+                  playbackSpeed={state.playbackSpeed}
+                  hasValidationError={hasValidationError}
+                  onLaunch={() =>
+                    dispatch({ type: "LAUNCH", timeOfFlight: summary.timeOfFlight })
+                  }
+                  onPause={() => dispatch({ type: "PAUSE" })}
+                  onResume={() =>
+                    dispatch({ type: "RESUME", timeOfFlight: summary.timeOfFlight })
+                  }
+                  onRelaunch={() =>
+                    dispatch({ type: "RELAUNCH", timeOfFlight: summary.timeOfFlight })
+                  }
+                  onReset={() => dispatch({ type: "RESET_PLAYBACK" })}
+                  onSeek={(time) =>
+                    dispatch({
+                      type: "SEEK",
+                      time,
+                      timeOfFlight: summary.timeOfFlight,
+                    })
+                  }
+                  onJumpToApex={() =>
+                    dispatch({
+                      type: "JUMP_TO_APEX",
+                      timeToApex: summary.timeToApex,
+                      timeOfFlight: summary.timeOfFlight,
+                    })
+                  }
+                  onSpeedChange={handleSpeedChange}
+                  onAdjustParameters={expandedActive ? undefined : handleOpenMobileParameters}
+                />
+
+                <TelemetryBar summary={summary} currentState={currentState} />
+
+                {!expandedActive && (
+                  <EnergyDistribution
+                    energy={currentState.energy}
+                    initialMechanicalEnergy={summary.initialMechanicalEnergy}
+                  />
+                )}
+              </>
+            )}
 
             {!expandedActive && (
-              <EnergyDistribution
-                energy={currentState.energy}
-                initialMechanicalEnergy={summary.initialMechanicalEnergy}
+              <PhysicsDiscoveries
+                activeDiscoveryId={activeDiscoveryId}
+                onRunDiscovery={handleRunDiscovery}
               />
             )}
           </div>
