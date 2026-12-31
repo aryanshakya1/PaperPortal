@@ -1,23 +1,25 @@
 # PaperPortal — Development Roadmap
 
-Built incrementally for **Hackmas 2026** (24-hour deadline).
+Built incrementally for **Hackmas 2026**.
 
 | Phase | Title | Status |
 | --- | --- | --- |
 | Phase 01 | Foundation, design system and homepage | Complete |
 | Phase 02 | Projectile motion physics engine and automated tests | Complete |
-| Phase 03 | Interactive laboratory workspace and simulation renderer | Complete |
+| Phase 03 / 03.1 | Interactive projectile laboratory and verification | Complete |
 | Phase 04 | Image upload and camera scanner | Complete |
-| Phase 05 | Gemini-powered diagram recognition | Complete |
-| Phase 06 | Graphs, equations and experiment comparison | Complete |
-| Phase 07 | Pendulum simulation | Complete |
-| Phase 08 | Spring-mass simulation, time permitting | Complete |
-| Phase 09 | Context-aware AI tutor | Complete |
-| Phase 10 | Persistence, sharing and responsive polish | Complete |
-| Phase 11 | Testing, deployment and documentation | Pending |
-| Phase 12 | Demo video and submission | Pending |
+| Phase 05 / 05.1 | Gemini-powered diagram recognition and stabilization | Complete |
+| Phase 06 / 06.1 | Graphs, equations, comparisons and guided discoveries | Complete |
+| Phase 07 / 07.1 | Simple pendulum simulation and stabilization | Complete |
+| Phase 08 / 08.1 | Spring-mass oscillator simulation and stabilization | Complete |
+| Phase 09 / 09.1 | Context-aware AI tutor (`Ask PaperPortal`) and scientific grounding | Complete |
+| Phase 10 / 10.1 | Final product-wide UI/UX polish and local production release verification | Complete (local) |
+| Phase 11 | Professional README, architecture diagrams and final project documentation | Complete (local) |
+| Pending | Vercel preview/production verification & post-deploy smoke checks | Pending |
 
-## Phase 01 Scope Notes
+## Future Ideas (Post-Hackathon Scope)
 
-- Includes project scaffolding, design tokens, custom logo/favicon, responsive header/footer, experiment gallery with custom SVG illustrations, how-it-works section, about section, and a functional homepage projectile preview.
-- Excludes full lab workspace, backend routes, Gemini SDK, image capture, AI tutor, pendulum/spring simulations, and persistence.
+- Additional mechanics models: inclined planes, collisions, rotational dynamics, and free-body diagrams.
+- Local saved experiment libraries and shareable configuration URLs.
+- Distributed rate limiting (e.g., Upstash Redis) for scaled serverless deployments.
+- Expanded cross-browser (Firefox, WebKit), physical mobile, and Lighthouse audits.
