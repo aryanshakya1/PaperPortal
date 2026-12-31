@@ -5,6 +5,16 @@ import { getGeminiClient, getGeminiConfig } from "./gemini";
 import { DIAGRAM_ANALYSIS_SYSTEM_PROMPT } from "./prompts";
 import { GEMINI_RESPONSE_JSON_SCHEMA, parseRawDiagramRecognition } from "./schemas";
 
+export interface AnalysisDiagnostics {
+  readonly providerMs: number;
+  readonly normalizationMs: number;
+}
+
+export interface AnalyzeDiagramOutput {
+  readonly recognition: NormalizedRecognition;
+  readonly diagnostics: AnalysisDiagnostics;
+}
+
 const ANALYSIS_TIMEOUT_MS = 35_000;
 const MAX_OUTPUT_TOKENS = 1536;
 
@@ -57,6 +67,16 @@ async function callGeminiProvider(
     },
   });
 
+  const candidate = response.candidates?.[0];
+  if (candidate?.finishReason === "MAX_TOKENS") {
+    throw new DiagramAnalysisError({
+      status: 502,
+      code: "TRUNCATED_RESPONSE",
+      message: "The recognition response was cut off before completing. Please try again.",
+      retryable: true,
+    });
+  }
+
   const text = response.text;
   if (typeof text !== "string" || text.trim() === "") {
     throw new DiagramAnalysisError({
@@ -79,11 +99,21 @@ export async function analyzeDiagram(
   generateText: GenerateDiagramTextFn = callGeminiProvider,
   timeoutMs: number = ANALYSIS_TIMEOUT_MS
 ): Promise<NormalizedRecognition> {
+  const { recognition } = await analyzeDiagramWithDiagnostics(input, generateText, timeoutMs);
+  return recognition;
+}
+
+export async function analyzeDiagramWithDiagnostics(
+  input: AnalyzeDiagramInput,
+  generateText: GenerateDiagramTextFn = callGeminiProvider,
+  timeoutMs: number = ANALYSIS_TIMEOUT_MS
+): Promise<AnalyzeDiagramOutput> {
   const controller = new AbortController();
   const timeoutHandle = setTimeout(() => {
     controller.abort(new DOMException("Analysis timed out", "AbortError"));
   }, timeoutMs);
 
+  const providerStart = Date.now();
   let rawText: string;
   try {
     rawText = await generateText(input, controller.signal);
@@ -92,7 +122,8 @@ export async function analyzeDiagram(
       throw new DiagramAnalysisError({
         status: 504,
         code: "TIMEOUT",
-        message: "Analysis took too long and timed out. Please try again.",
+        message:
+          "Recognition is taking longer than expected. Your prepared sketch is still available. Try again or continue with the manual laboratory.",
         retryable: true,
       });
     }
@@ -100,7 +131,9 @@ export async function analyzeDiagram(
   } finally {
     clearTimeout(timeoutHandle);
   }
+  const providerMs = Date.now() - providerStart;
 
+  const normStart = Date.now();
   let parsedJson: unknown;
   try {
     parsedJson = JSON.parse(rawText);
@@ -115,7 +148,14 @@ export async function analyzeDiagram(
 
   try {
     const validated = parseRawDiagramRecognition(parsedJson);
-    return normalizeDiagramRecognition(validated);
+    const recognition = normalizeDiagramRecognition(validated);
+    return {
+      recognition,
+      diagnostics: {
+        providerMs,
+        normalizationMs: Date.now() - normStart,
+      },
+    };
   } catch {
     throw new DiagramAnalysisError({
       status: 502,

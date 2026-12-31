@@ -37,6 +37,7 @@ export function ScannerClient() {
   const analysisOpIdRef = useRef<number>(0);
   const abortRef = useRef<AbortController | null>(null);
   const samplesRef = useRef<HTMLDivElement | null>(null);
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
 
   const { decodeAndValidate, processSketch } = useImageProcessor();
 
@@ -186,8 +187,15 @@ export function ScannerClient() {
     }
     const controller = new AbortController();
     abortRef.current = controller;
+    // Client deadline sits cleanly above server 35s provider timeout (route maxDuration 45s).
+    const clientTimeout = setTimeout(() => {
+      controller.abort(new DOMException("Client request timed out", "AbortError"));
+    }, 42_000);
 
-    setAnalysis({ phase: "analyzing", stageLabel: "Sending diagram for analysis…" });
+    setAnalysis({ phase: "analyzing", stageLabel: "Analyzing diagram…" });
+    requestAnimationFrame(() => {
+      workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
 
     const formData = new FormData();
     formData.append("image", state.prepared.blob, "diagram.jpg");
@@ -239,6 +247,7 @@ export function ScannerClient() {
         },
       });
     } finally {
+      clearTimeout(clientTimeout);
       if (abortRef.current === controller) {
         abortRef.current = null;
       }
@@ -337,7 +346,7 @@ export function ScannerClient() {
             isWideReview ? "" : "lg:grid-cols-12 lg:items-start"
           }`}
         >
-          <div className={isWideReview ? "w-full" : "lg:col-span-8"}>
+          <div ref={workspaceRef} className={isWideReview ? "w-full scroll-mt-16" : "scroll-mt-16 lg:col-span-8"}>
             {state.status === "prepared" && state.prepared ? (
               analysis.phase === "analyzing" ? (
                 <AnalyzingState
@@ -359,6 +368,7 @@ export function ScannerClient() {
               ) : analysis.phase === "error" ? (
                 <RecognitionError
                   error={analysis.error}
+                  prepared={state.prepared}
                   onRetry={() => void handleAnalyzeDiagram()}
                   onEditImage={handleEditImage}
                   onReplaceImage={handleReplaceImage}

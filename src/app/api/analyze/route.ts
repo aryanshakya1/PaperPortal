@@ -1,5 +1,6 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { analyzeDiagram } from "@/lib/ai/analyze-diagram";
+import { analyzeDiagramWithDiagnostics } from "@/lib/ai/analyze-diagram";
 import { DiagramAnalysisError } from "@/lib/ai/errors";
 import {
   SERVER_IMAGE_LIMITS,
@@ -22,7 +23,22 @@ function jsonNoStore(body: AnalyzeResponse, status: number, extraHeaders?: Recor
   });
 }
 
+function logDiagnostics(payload: {
+  requestId: string;
+  validationMs: number;
+  providerMs: number;
+  normalizationMs: number;
+  totalMs: number;
+  outcome: string;
+}) {
+  if (process.env.NODE_ENV !== "production") {
+    console.info("[api/analyze]", JSON.stringify(payload));
+  }
+}
+
 export async function POST(request: Request) {
+  const requestStart = Date.now();
+  const requestId = crypto.randomUUID().slice(0, 8);
   // Best-effort rate limit (instance-local in-memory safeguard).
   const clientKey = extractClientKey(request.headers);
   const limit = checkRateLimit(clientKey);
@@ -141,8 +157,18 @@ export async function POST(request: Request) {
     );
   }
 
+  const validationStart = Date.now();
   const validation = validateServerJpegImage(bytes, entry.type);
+  const validationMs = Date.now() - validationStart;
   if (!validation.success) {
+    logDiagnostics({
+      requestId,
+      validationMs,
+      providerMs: 0,
+      normalizationMs: 0,
+      totalMs: Date.now() - requestStart,
+      outcome: validation.code,
+    });
     return jsonNoStore(
       {
         success: false,
@@ -157,14 +183,31 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await analyzeDiagram({
+    const { recognition, diagnostics } = await analyzeDiagramWithDiagnostics({
       imageBytes: bytes,
       mimeType: "image/jpeg",
     });
 
-    return jsonNoStore({ success: true, result }, 200);
+    logDiagnostics({
+      requestId,
+      validationMs,
+      providerMs: diagnostics.providerMs,
+      normalizationMs: diagnostics.normalizationMs,
+      totalMs: Date.now() - requestStart,
+      outcome: recognition.classification,
+    });
+
+    return jsonNoStore({ success: true, result: recognition }, 200);
   } catch (err) {
     if (err instanceof DiagramAnalysisError) {
+      logDiagnostics({
+        requestId,
+        validationMs,
+        providerMs: 0,
+        normalizationMs: 0,
+        totalMs: Date.now() - requestStart,
+        outcome: err.code,
+      });
       return jsonNoStore(
         {
           success: false,
@@ -180,6 +223,14 @@ export async function POST(request: Request) {
       );
     }
 
+    logDiagnostics({
+      requestId,
+      validationMs,
+      providerMs: 0,
+      normalizationMs: 0,
+      totalMs: Date.now() - requestStart,
+      outcome: "INTERNAL_ERROR",
+    });
     return jsonNoStore(
       {
         success: false,

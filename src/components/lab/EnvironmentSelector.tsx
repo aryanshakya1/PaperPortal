@@ -69,11 +69,11 @@ export function EnvironmentSelector({
   }, [activeEnvironment]);
 
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
       <div
         role="radiogroup"
         aria-label="Gravity environment"
-        className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {ENVIRONMENT_OPTIONS.map((env) => {
           const isActive = env.id === activeEnvironment;
