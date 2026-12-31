@@ -1,158 +1,83 @@
-# PaperPortal — Projectile Motion Physics Model
+# PaperPortal — Physics Models & Scientific Validation
 
-This document specifies the deterministic mathematical model implemented in `src/lib/physics/` and the reusable true-scale coordinate utilities in `src/lib/visualization/coordinates.ts`.
+All simulation math lives in pure, framework-agnostic TypeScript modules under `src/lib/physics/`. Internal calculations operate strictly in **SI units** at full IEEE-754 floating-point precision; rounding occurs only at the presentation layer.
 
-## 1. Scientific Assumptions
+---
 
-- Constant uniform gravitational acceleration directed downward.
-- Flat horizontal ground at $y = 0$.
-- Point-mass projectile (no rotational dynamics, spin, or lift).
-- Zero atmospheric drag and zero wind.
-- No planetary curvature or altitude-dependent gravity.
-- No post-collision bouncing; simulation ends at the instantaneous pre-collision impact state.
+## 1. Projectile Motion (`src/lib/physics/`)
 
-## 2. Coordinate System & Units
+**Assumptions:** Uniform downward gravity ($a_y = -g$), flat horizontal ground at $y = 0$, point mass, zero air drag or wind, simulation ends at first ground contact.
 
-- **Origin:** Launch horizontal coordinate $x = 0$; ground level $y = 0$.
-- **Orientation:** $+x$ points right; $+y$ points upward.
-- **Gravity:** Supplied as a positive magnitude $g$; vertical acceleration is $a_y = -g$.
-- **Internal Units (SI):**
-  - Time $t$: seconds (`s`)
-  - Position $(x, y)$ and height $h_0$: metres (`m`)
-  - Velocity $(v_x, v_y)$ and speed: metres per second (`m/s`)
-  - Acceleration $(a_x, a_y)$: metres per second squared (`m/s²`)
-  - Mass $m$: kilograms (`kg`)
-  - Energy ($K, U, E$): joules (`J`)
-- **Angles:** Supplied in degrees and converted internally to radians via $\theta = \alpha \cdot \pi / 180$.
-
-## 3. Input Parameters & Application Bounds
-
-| Parameter | Type | Unit | MVP Bounds | Default |
-| --- | --- | --- | --- | --- |
-| `initialVelocity` | `number` | m/s | `0` to `200` | `20` |
-| `launchAngle` | `number` | degrees | `0` to `90` | `45` |
-| `initialHeight` | `number` | m | `0` to `1000` | `0` |
-| `gravity` | `number` | m/s² | `0.1` to `100` | `9.81` |
-| `mass` | `number` | kg | `0.01` to `1000` | `1` |
-
-*These bounds are educational application limits enforced by `validateProjectileParameters()`, not universal physical limits. Invalid inputs are never silently replaced with defaults.*
-
-## 4. Gravity Presets
-
-Approximate reference surface gravitational accelerations (m/s²) for idealized educational modeling:
-
-| Preset ID | Body | Gravity (`m/s²`) |
-| --- | --- | --- |
-| `earth` | Earth | `9.81` |
-| `moon` | Moon | `1.62` |
-| `mars` | Mars | `3.71` |
-| `jupiter` | Jupiter | `24.79` |
-
-Custom positive gravity values within `[0.1, 100]` m/s² are also supported.
-
-## 5. Mathematical Equations
-
-Let $v_0$ be initial speed, $\theta$ be launch angle in radians, $h_0$ be initial height, $g > 0$ be gravitational acceleration, and $m > 0$ be mass.
-
-**Initial velocity components** (with exact trig handling at $0^\circ$ and $90^\circ$):
+**Equations:**
 
 $$v_{x0} = v_0 \cos\theta, \qquad v_{y0} = v_0 \sin\theta$$
 
-**Kinematics at time $t \in [0, T]$:**
+$$x(t) = v_{x0}\, t, \qquad y(t) = h_0 + v_{y0}\, t - \frac{1}{2} g t^2$$
 
-$$x(t) = v_{x0}\, t$$
+$$T = \frac{v_{y0} + \sqrt{v_{y0}^2 + 2gh_0}}{g}, \qquad R = v_{x0}\, T, \qquad H_{\max} = h_0 + \frac{v_{y0}^2}{2g}$$
 
-$$y(t) = h_0 + v_{y0}\, t - \frac{1}{2} g t^2$$
+$$K = \frac{1}{2}m(v_x^2 + v_y^2), \qquad U = mgy, \qquad E = K + U = E_0$$
 
-$$v_x(t) = v_{x0}, \qquad v_y(t) = v_{y0} - g t$$
+*The simplified equal-height formula $R = v_0^2\sin(2\theta)/g$ holds only when $h_0 = 0$; the engine always solves the general quadratic root for $T$.*
 
-$$a_x = 0, \qquad a_y = -g$$
+**Gravity Presets:** Earth `9.81 m/s²`, Moon `1.62 m/s²`, Mars `3.71 m/s²`, Jupiter `24.79 m/s²`, plus custom `[0.1, 100] m/s²`.
 
-$$\text{speed}(t) = \sqrt{v_x(t)^2 + v_y(t)^2}$$
+**Bounds:** $v_0 \in [0, 200]\text{ m/s}$, $\theta \in [0, 90]^\circ$, $h_0 \in [0, 1000]\text{ m}$, $g \in [0.1, 100]\text{ m/s}^2$, $m \in [0.01, 1000]\text{ kg}$.
 
-$$\phi(t) = \begin{cases} \text{atan2}(v_y(t), v_x(t)) \cdot \frac{180}{\pi} & \text{if } \text{speed}(t) > 10^{-12} \\ \text{null} & \text{otherwise} \end{cases}$$
+---
 
-## 6. Initial Height & Time of Flight
+## 2. Simple Pendulum (`src/lib/physics/pendulum/`)
 
-Setting $y(T) = 0$ yields the quadratic $\frac{1}{2} g T^2 - v_{y0} T - h_0 = 0$. The physically valid non-negative root is:
+**Assumptions:** Rigid massless inextensible string, point-mass bob, uniform gravity, zero damping or air resistance.
 
-$$T = \frac{v_{y0} + \sqrt{v_{y0}^2 + 2 g h_0}}{g}$$
+**Nonlinear Equation of Motion:**
 
-The simplified equal-height range formula $v_0^2 \sin(2\theta)/g$ is **not** used. Instead:
+$$\frac{d^2\theta}{dt^2} = -\frac{g}{L}\sin\theta$$
 
-$$R = v_{x0}\, T, \qquad t_{\text{apex}} = \frac{v_{y0}}{g}, \qquad H_{\max} = h_0 + \frac{v_{y0}^2}{2g}, \qquad x_{\text{apex}} = v_{x0}\, t_{\text{apex}}$$
+**Method:** Fixed-step **4th-order Runge-Kutta (RK4)** integration with cubic Hermite interpolation for smooth frame-independent sampling. Exact nonlinear period is computed via the complete elliptic integral of the first kind $K(k)$ evaluated by the **Arithmetic-Geometric Mean (AGM)** algorithm:
 
-*Note: $45^\circ$ maximizes range only when launch height equals landing height ($h_0 = 0$). For elevated launches ($h_0 > 0$), the optimal angle is strictly less than $45^\circ$.*
+$$T_{\text{nonlin}} = 4\sqrt{\frac{L}{g}}\, K\!\left(\sin\frac{|\theta_0|}{2}\right), \qquad T_{\text{small}} = 2\pi\sqrt{\frac{L}{g}}$$
 
-## 7. Mechanical Energy
+**Energy & Tension:**
 
-With ground level ($y = 0$) as the zero potential energy reference:
+$$K = \frac{1}{2} m L^2 \omega^2, \qquad U = m g L (1 - \cos\theta), \qquad T_{\text{string}} = m(g\cos\theta + L\omega^2)$$
 
-$$K(t) = \frac{1}{2} m \, \text{speed}(t)^2, \qquad U(t) = m g \, y(t), \qquad E(t) = K(t) + U(t)$$
+*Detailed documentation: [PENDULUM.md](PENDULUM.md).*
 
-$$E_0 = \frac{1}{2} m v_0^2 + m g h_0$$
+---
 
-In this idealized conservative system, $E(t) = E_0$ throughout flight.
+## 3. Spring-Mass Oscillator (`src/lib/physics/spring/`)
 
-## 8. Trajectory Sampling
+**Assumptions:** Horizontal 1D linear Hookean spring ($F_s = -kx$), viscous damping proportional to velocity ($F_d = -cv$), massless spring, no dry friction.
 
-`sampleProjectileTrajectory(parameters, sampleCount = 120, options?)`:
-- Validates parameters, integer `sampleCount` (`[2, 2000]`), and optional finite `maxTime`.
-- Computes elapsed time directly from index $t_i = \frac{T_{\text{end}} \cdot i}{N - 1}$ to avoid floating-point step drift.
-- Includes exact launch ($t = 0$) and impact ($y = 0$) states.
-- Returns a single initial state `[stateAtT0]` for zero-duration flights ($T = 0$).
+**Equation of Motion & Characteristics:**
 
-## 9. Numerical Stability & Degenerate Cases
+$$m x'' + c x' + k x = 0$$
 
-- **Exact `0°` and `90°` angles:** Use exact `{ cos: 1, sin: 0 }` and `{ cos: 0, sin: 1 }` so vertical launches yield exact `0` horizontal velocity and range.
-- **Zero-speed direction:** Returns `null` rather than an arbitrary angle.
-- **Clamping & ground guard:** Finite times outside `[0, T]` clamp to launch or pre-collision impact snapshots; tiny negative float residue at impact is clamped to `0`.
-- **Non-finite inputs:** `NaN`, `±Infinity`, and invalid runtime types are explicitly rejected with `RangeError` or structured `ValidationError[]`.
-- **Full precision:** No `toFixed()` or artificial rounding inside calculation functions.
+$$\omega_0 = \sqrt{\frac{k}{m}}, \qquad T_0 = 2\pi\sqrt{\frac{m}{k}}, \qquad c_c = 2\sqrt{mk}, \qquad \zeta = \frac{c}{c_c}$$
 
-## 10. Visualization Coordinate Mapping
+**Method:** Exact **closed-form analytical solutions** for all four regimes (with stable near-critical continuity):
 
-`src/lib/visualization/coordinates.ts` provides a pure, framework-agnostic true-scale mapper:
-- **Equal physical scale:** Horizontal and vertical axes share a single `pixelsPerMetre` value so a $45^\circ$ launch renders with an exact $45^\circ$ initial tangent.
-- **Dynamic headroom:** Adds proportional padding (default `12%`, preview uses `14%`) without inflated minimum axis floors.
-- **Degenerate safety:** Vertical-only, horizontal-at-ground, and zero-duration flights remain finite and centered cleanly.
-- **Readable ticks:** `computeNiceTicks()` selects steps from $\{1, 2, 2.5, 5, 10\} \times 10^n$.
+- **Undamped ($\zeta = 0$):** Pure simple harmonic motion; constant mechanical energy $E_0 = \frac{1}{2}mv_0^2 + \frac{1}{2}kx_0^2$.
+- **Underdamped ($0 < \zeta < 1$):** Decaying oscillation at $\omega_d = \omega_0\sqrt{1 - \zeta^2}$; inward phase-space spiral.
+- **Critically damped ($\zeta = 1$):** Fastest non-oscillatory decay parameter; *damped period is undefined*. (Nonzero initial velocity can still produce a single equilibrium crossing.)
+- **Overdamped ($\zeta > 1$):** Sum of two real exponentially decaying modes; *damped period is undefined*.
 
-## 11. Testing Strategy
+**Energy Accounting:**
 
-Automated Vitest unit tests (`tests/unit/`) verify 15 test groups (A–O) covering reference Earth/elevated/vertical/free-fall launches, planetary presets, complementary angles, optimal angle, mass independence, energy conservation, invariants, boundary inputs, validation errors, trajectory sampling, and coordinate round-trips.
+$$E_{\text{mech}}(t) = \frac{1}{2}mv^2 + \frac{1}{2}kx^2, \qquad E_{\text{diss}}(t) = E_0 - E_{\text{mech}}(t), \qquad P_{\text{diss}} = -\frac{dE}{dt} = cv^2$$
 
-Run via `npm run test` (single pass) or `npm run test:watch`.
+*Detailed documentation: [SPRING.md](SPRING.md).*
 
-## 12. Known Model Limitations
+---
 
-- Neglects air resistance, wind, Coriolis effects, and spin.
-- Treats the projectile as a point mass and stops at first ground contact.
-- Gravity is constant and surface-approximate.
+## 4. Reference Benchmarks (Verified in Automated Tests & Production UI)
 
-## 13. Example Usage
+| Laboratory | Configuration | Quantity | Expected Value |
+| --- | --- | --- | --- |
+| Projectile Motion | $v_0=20\text{ m/s},\ \theta=45^\circ,\ h_0=0,\ m=1\text{ kg},\ g=9.81\text{ m/s}^2$ | Range / Max height / Flight time / $E_0$ | `40.77 m` / `10.19 m` / `2.88 s` / `200.00 J` |
+| Simple Pendulum | $L=1\text{ m},\ \theta_0=30^\circ,\ m=1\text{ kg},\ g=9.81\text{ m/s}^2$ | $T_{\text{nonlin}}$ / $T_{\text{small}}$ / Error | `2.041 s` / `2.006 s` / `1.71%` |
+| Spring-Mass (SHM) | $m=1\text{ kg},\ k=20\text{ N/m},\ x_0=0.2\text{ m},\ v_0=0,\ c=0$ | $\omega_0$ / $T_0$ / $E_0$ / $c_c$ | `4.472 rad/s` / `1.405 s` / `0.400 J` / `8.944 N·s/m` |
+| Spring Force Cancel | $m=1\text{ kg},\ k=20\text{ N/m},\ x_0=0.10\text{ m},\ v_0=-1\text{ m/s},\ c=2$ | $F_s$ / $F_d$ / $F_{\text{net}}$ / $P_{\text{diss}}$ | `-2 N` / `+2 N` / `0 N` / `2 W` |
 
-```ts
-import {
-  DEFAULT_PROJECTILE_PARAMETERS,
-  GRAVITY_PRESETS,
-  calculateProjectileState,
-  calculateProjectileSummary,
-  sampleProjectileTrajectory,
-  validateProjectileParameters,
-} from "@/lib/physics";
-
-const params = {
-  ...DEFAULT_PROJECTILE_PARAMETERS,
-  initialHeight: 10,
-  gravity: GRAVITY_PRESETS.mars.gravity,
-};
-
-const validation = validateProjectileParameters(params);
-if (validation.success) {
-  const summary = calculateProjectileSummary(validation.data);
-  const atApex = calculateProjectileState(validation.data, summary.timeToApex);
-  const path = sampleProjectileTrajectory(validation.data, 120);
-  console.log(summary.horizontalRange, atApex.velocity.y, path.length);
-}
-```
+Run all scientific invariants and edge-case tests with `npm run test` (`169/169` passing across `25` files at Phase 10.1).

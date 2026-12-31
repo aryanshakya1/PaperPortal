@@ -1,81 +1,94 @@
-# PaperPortal — Architecture
+# PaperPortal — System Architecture
 
-## Application Architecture
+PaperPortal uses **Next.js 16 (App Router)**, **React 19**, and **TypeScript (strict mode)** organized under `src/` with the `@/*` import alias.
 
-PaperPortal uses **Next.js App Router** with TypeScript in strict mode, organized under `src/` with the `@/*` import alias:
+![PaperPortal System Architecture](assets/diagrams/system-architecture.svg)
+
+## 1. Guiding Principle
+
+**Probabilistic AI interprets; deterministic code computes.**
+
+- **Google Gemini** (`@google/genai`, server-only) recognizes handwritten diagrams and explains concepts in natural language.
+- **Pure TypeScript physics engines** (`src/lib/physics/`) own every numerical result, trajectory, force, energy calculation, unit conversion, and experiment prediction.
+- **Students stay in control**: recognized parameters are editable before launch, and AI-suggested experiment changes require an explicit **Apply** click (with **Undo** and stale-action protection).
+
+## 2. Actual Repository Layout
 
 ```text
 src/
   app/
-    globals.css          # Tailwind v4 + CSS design tokens
-    icon.svg             # Custom SVG favicon
-    layout.tsx           # Root layout, fonts, metadata
-    page.tsx             # Server-rendered homepage composition
-    lab/projectile/
-      page.tsx           # Interactive Projectile Motion Lab route
-    scan/
-      page.tsx           # Local Sketch Scanner route
-  hooks/
-    useCamera.ts         # Explicit video-only camera lifecycle & cleanup
-    useImageProcessor.ts # Local ImageBitmap decode & JPEG preparation hook
-    useSimulationClock.ts # Timestamp-based rAF clock with visibility auto-pause
+    page.tsx                 # Landing page with interactive projectile preview
+    not-found.tsx            # Branded 404 recovery page
+    layout.tsx               # Root layout, metadata, global KaTeX & Tailwind styles
+    globals.css              # Tailwind CSS v4 + design tokens
+    icon.svg                 # Custom SVG favicon
+    scan/page.tsx            # Sketch scanner & recognition review route
+    lab/
+      projectile/page.tsx    # Projectile Motion Laboratory
+      pendulum/page.tsx      # Simple Pendulum Laboratory
+      spring/page.tsx        # Spring-Mass Oscillator Laboratory
+    api/
+      analyze/route.ts       # POST /api/analyze (Gemini Vision sketch recognition)
+      tutor/route.ts         # POST /api/tutor (Ask PaperPortal grounded AI tutor)
   components/
-    scanner/             # ScannerClient, UploadDropzone, CameraCapture, ImageEditor, ImageCropper, PreparedImageSummary, ScannerTips, SampleSketches, ScannerHeader
-    lab/                 # LabHeader, ParameterPanel, EnvironmentSelector, ProjectileCanvas, PlaybackBar, TelemetryBar, EnergyDistribution, ModelAssumptionsModal, ProjectileLabClient
-      environments/      # Deterministic procedural planetary SVG backgrounds
-    layout/              # Header, Footer
-    landing/             # Hero, ProjectilePreview, ExperimentGallery, HowItWorks, AboutSection
-    ui/                  # Logo, Button
-    illustrations/       # Original scientific SVGs
+    landing/                 # Hero, ProjectilePreview, ExperimentGallery, HowItWorks, AboutSection
+    layout/                  # Header, Footer
+    scanner/                 # UploadDropzone, CameraCapture, ImageEditor, SampleSketches, etc.
+    lab/                     # Shared LabHeader, EnvironmentSelector, EnergyDistribution, compare/, graphs/, equations/, discoveries/
+      pendulum/              # PendulumCanvas, parameter/telemetry/playback/compare/graphs/equations
+      spring/                # SpringCanvas, damping controls, phase space, compare/graphs/equations
+    tutor/                   # TutorPanel, TutorMessage, TutorExperimentCard, TutorComposer
+    illustrations/           # Original scientific SVG illustrations
+    ui/                      # Logo, Button
+  hooks/
+    useCamera.ts             # Browser camera lifecycle & cleanup
+    useImageProcessor.ts     # Local decode, crop, rotate & JPEG preparation
+    useSimulationClock.ts    # Timestamp-based rAF clock with visibility pause
+    useTutor.ts              # Per-lab in-memory tutor state, abort & stale guards
   lib/
-    physics/             # Pure deterministic physics engine (no UI imports)
-      constants.ts       # Gravity presets, defaults, MVP bounds
-      types.ts           # Readonly SI-unit data structures
-      validation.ts      # Runtime parameter & sample-count validation
-      projectile.ts      # Analytical summary & state calculations
-      trajectory.ts      # Deterministic index-based trajectory sampling
-      index.ts           # Public barrel export
-    visualization/
-      coordinates.ts     # Pure true-scale world↔screen mapper & nice ticks
-    utils.ts             # Shared class name helper (cn)
+    physics/                 # Pure SI-unit engines (zero React/DOM/AI deps)
+      projectile.ts, trajectory.ts, validation.ts, constants.ts
+      pendulum/              # RK4 integrator, AGM elliptic integral K(k), energy
+      spring/                # Analytical undamped/underdamped/critical/overdamped ODE
+    visualization/           # Equal-scale coordinates, pendulum & spring SVG geometry
+    ai/                      # gemini.ts, analyze-diagram.ts, ask-tutor.ts, errors.ts
+    recognition/             # Zod schemas, SI unit conversion, lab URL transfer
+    tutor/                   # Context snapshots, quantity registry, contradiction checks, experiment actions
+    discovery/               # Guided discovery scenarios (projectile, pendulum, spring)
+    lab/                     # Lab reducers, playback helpers & number formatting
+    scanner/                 # Client validation & image preparation helpers
+    server/                  # JPEG magic-byte validation & in-memory rate limiter
   config/
-    experiments.ts       # Experiment catalog metadata
+    experiments.ts           # Experiment catalog metadata
+tests/unit/                  # 25 Vitest test files (169 passing tests)
+public/samples/              # 7 original notebook-style sample sketch PNGs
 ```
 
-Static export is intentionally **not** enabled so later phases can add Next.js Route Handlers (`src/app/api/*`) for server-side Gemini calls.
+Static export is intentionally **disabled** so `/api/analyze` and `/api/tutor` run as server-side Node.js Route Handlers.
 
-## Server and Client Boundaries
+## 3. Client & Server Boundaries
 
-- **React Server Components (default):** Root layout, homepage shell, static sections (`Hero` wrapper, `ExperimentGallery`, `HowItWorks`, `AboutSection`, `Footer`), and SVG illustrations.
-- **Client Components (`"use client"`):** Strictly limited to interactive islands:
-  - `Header` (mobile navigation drawer state, Escape key handling)
-  - `ProjectilePreview` (sliders, elapsed-time `requestAnimationFrame` loop, live readouts)
+- **React Server Components (default):** Root layout, landing shell, static sections, `not-found.tsx`, and SVG illustrations.
+- **Client Components (`"use client"`):** Interactive scanner controls, laboratory workspaces, Recharts graphs, KaTeX expressions, simulation clocks (`requestAnimationFrame`), and the `Ask PaperPortal` drawer/bottom sheet.
+- **Node.js Route Handlers:**
+  - `POST /api/analyze`: Validates multipart JPEG uploads (size + magic bytes), applies sliding-window rate limiting (`5 req / 60s`), calls Gemini Vision with structured JSON output, normalizes units to SI, and returns editable parameters.
+  - `POST /api/tutor`: Enforces `32 KB` body limit, Zod schema validation, sliding-window rate limiting (`12 req / 60s`), **reconstructs authoritative physics state server-side**, calls Gemini with `thinkingBudget: 0`, resolves allowlisted `quantityReferences`, checks prose for explicit unit contradictions, validates optional experiment patches, and returns sanitized JSON with `Cache-Control: no-store`.
 
-## Separation of Calculations and Visualization
+## 4. State Management & Persistence
 
-All physics math lives in pure TypeScript modules under `src/lib/physics/`. In Phase 01, `src/lib/physics/projectile-preview.ts` provides:
-- Unit conversion (`degreesToRadians`)
-- Analytical summary values (`flightTime`, `range`, `maxHeight`)
-- Instantaneous position (`getProjectilePositionAtTime`)
-- Sampled trajectory points for rendering (`sampleTrajectory`)
-- Input clamping and validation constants
+- **Zero database, zero authentication, zero image persistence.**
+- Each laboratory uses a pure React reducer (`projectileLabReducer`, `pendulumLabReducer`, `springLabReducer`) paired with `useSimulationClock`.
+- Scanner-to-laboratory handoff uses validated URL query parameters (`src=scan|sample`).
+- `Ask PaperPortal` keeps an isolated in-memory conversation per laboratory. Parameter snapshots intentionally exclude `elapsedTime` and `playbackStatus` so normal animation ticking never falsely marks previous answers stale, while including `activeDiscovery` so switching guided discoveries invalidates stale cards.
 
-No React, DOM, or animation frame code exists inside `src/lib/physics/`.
+## 5. Visualization & Math Rendering
 
-## Future Gemini Integration (Phases 05 & 09)
+- **Simulation Canvases:** Responsive inline SVGs with true equal-scale mapping for Projectile Motion and dynamic schematic geometry for Pendulum and Spring-Mass.
+- **Graphs:** Recharts (`LineChart`, `ScatterChart`) with click-to-seek synchronization and phase-space plots (`v` vs `x`).
+- **Equations:** KaTeX rendered via `MathExpression` with `trust: false` and plain-text fallback on malformed LaTeX.
 
-- All multimodal recognition and AI tutor calls will execute in **Next.js server route handlers**.
-- Secrets (`GEMINI_API_KEY`, `GEMINI_MODEL`) will remain strictly server-side — never exposed via `NEXT_PUBLIC_` variables.
-- Structured JSON responses will be validated before populating any simulation state.
-- Users will review and confirm extracted parameters before running a simulation.
+## 6. Deployment Architecture
 
-## Future Local Storage Strategy (Phase 10)
-
-Saved experiments and shareable configurations will use browser `localStorage` and URL query parameters (local-first), avoiding backend database complexity during the hackathon.
-
-## Security Principles
-
-- `.env`, `.env.local`, and `.env.*.local` are ignored by Git.
-- `.env.example` contains only empty variable names.
-- Strict TypeScript mode prevents accidental `any` drift.
-- No unsafe HTML injection (`dangerouslySetInnerHTML`) is used.
+- Compatible with Vercel Node.js Serverless Functions (`runtime = "nodejs"`, `dynamic = "force-dynamic"`).
+- Required server-only environment variables: `GEMINI_API_KEY` and `GEMINI_MODEL`.
+- Process-local rate limiting is best-effort per serverless instance; pair with platform-level WAF/rate limiting for high-traffic production deployments.
