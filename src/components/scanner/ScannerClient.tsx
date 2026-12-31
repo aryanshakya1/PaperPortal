@@ -7,10 +7,14 @@ import { UploadDropzone } from "@/components/scanner/UploadDropzone";
 import { CameraCapture } from "@/components/scanner/CameraCapture";
 import { ImageEditor } from "@/components/scanner/ImageEditor";
 import { PreparedImageSummary } from "@/components/scanner/PreparedImageSummary";
+import { AnalyzingState } from "@/components/scanner/AnalyzingState";
+import { RecognitionError } from "@/components/scanner/RecognitionError";
+import { RecognitionReview } from "@/components/scanner/RecognitionReview";
 import { ScannerTips } from "@/components/scanner/ScannerTips";
 import { SampleSketches } from "@/components/scanner/SampleSketches";
 import { useImageProcessor } from "@/hooks/useImageProcessor";
 import type { SampleSketchConfig } from "@/config/sample-sketches";
+import type { AnalyzeApiError, AnalyzeResponse, NormalizedRecognition } from "@/lib/recognition/types";
 import {
   INITIAL_SCANNER_STATE,
   scannerReducer,
@@ -18,12 +22,41 @@ import {
   type ScanSource,
 } from "@/lib/scanner";
 
+type AnalysisUiState =
+  | { readonly phase: "idle" }
+  | { readonly phase: "analyzing"; readonly stageLabel: string }
+  | { readonly phase: "review"; readonly recognition: NormalizedRecognition }
+  | { readonly phase: "error"; readonly error: AnalyzeApiError };
+
 export function ScannerClient() {
   const [state, dispatch] = useReducer(scannerReducer, INITIAL_SCANNER_STATE);
+  const [analysis, setAnalysis] = useState<AnalysisUiState>({ phase: "idle" });
   const [autoStartCamera, setAutoStartCamera] = useState(false);
+
   const operationIdRef = useRef<number>(0);
+  const analysisOpIdRef = useRef<number>(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const samplesRef = useRef<HTMLDivElement | null>(null);
 
   const { decodeAndValidate, processSketch } = useImageProcessor();
+
+  const cancelOngoingAnalysis = useCallback(() => {
+    analysisOpIdRef.current += 1;
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+    setAnalysis({ phase: "idle" });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (abortRef.current) {
+        abortRef.current.abort();
+        abortRef.current = null;
+      }
+    };
+  }, []);
 
   const nextOperationId = useCallback(() => {
     operationIdRef.current += 1;
@@ -32,6 +65,8 @@ export function ScannerClient() {
 
   const ingestImageBlob = useCallback(
     async (blob: Blob, source: ScanSource, originalFileName?: string) => {
+      cancelOngoingAnalysis();
+
       const validation = validateImageFile({
         size: blob.size,
         type: blob.type,
@@ -60,7 +95,7 @@ export function ScannerClient() {
         dispatch({ type: "DECODE_ERROR", operationId: opId, message });
       }
     },
-    [decodeAndValidate, nextOperationId]
+    [cancelOngoingAnalysis, decodeAndValidate, nextOperationId]
   );
 
   // Global clipboard paste listener (Ctrl+V / Cmd+V) preserving text input paste.
@@ -93,6 +128,7 @@ export function ScannerClient() {
 
   const handleSampleSelect = useCallback(
     async (sample: SampleSketchConfig) => {
+      cancelOngoingAnalysis();
       const opId = nextOperationId();
       dispatch({ type: "START_DECODE", operationId: opId });
 
@@ -115,11 +151,12 @@ export function ScannerClient() {
         dispatch({ type: "DECODE_ERROR", operationId: opId, message });
       }
     },
-    [decodeAndValidate, nextOperationId]
+    [cancelOngoingAnalysis, decodeAndValidate, nextOperationId]
   );
 
   const handlePrepareImage = useCallback(async () => {
     if (!state.sourceBlob || !state.sourceMeta) return;
+    cancelOngoingAnalysis();
     const opId = nextOperationId();
     dispatch({ type: "START_PROCESS", operationId: opId });
 
@@ -136,22 +173,110 @@ export function ScannerClient() {
         err instanceof Error ? err.message : "Failed to prepare this image.";
       dispatch({ type: "PROCESS_ERROR", operationId: opId, message });
     }
-  }, [nextOperationId, processSketch, state.edits, state.sourceBlob, state.sourceMeta]);
+  }, [cancelOngoingAnalysis, nextOperationId, processSketch, state.edits, state.sourceBlob, state.sourceMeta]);
+
+  const handleAnalyzeDiagram = useCallback(async () => {
+    if (!state.prepared || analysis.phase === "analyzing") return;
+
+    const opId = analysisOpIdRef.current + 1;
+    analysisOpIdRef.current = opId;
+
+    if (abortRef.current) {
+      abortRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setAnalysis({ phase: "analyzing", stageLabel: "Sending diagram for analysis…" });
+
+    const formData = new FormData();
+    formData.append("image", state.prepared.blob, "diagram.jpg");
+
+    try {
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        body: formData,
+        signal: controller.signal,
+      });
+
+      if (analysisOpIdRef.current !== opId) return;
+      setAnalysis({ phase: "analyzing", stageLabel: "Validating extracted values…" });
+
+      const data = (await response.json()) as AnalyzeResponse;
+      if (analysisOpIdRef.current !== opId) return;
+
+      if (!response.ok || !data.success) {
+        const apiError: AnalyzeApiError = data.success
+          ? {
+              code: "UNKNOWN_ERROR",
+              message: "Could not analyze this diagram. Please try again.",
+              retryable: true,
+            }
+          : data.error;
+        setAnalysis({ phase: "error", error: apiError });
+        return;
+      }
+
+      setAnalysis({ phase: "review", recognition: data.result });
+    } catch (err) {
+      if (analysisOpIdRef.current !== opId) return;
+      if (
+        typeof err === "object" &&
+        err !== null &&
+        "name" in err &&
+        (err as { name: unknown }).name === "AbortError"
+      ) {
+        setAnalysis({ phase: "idle" });
+        return;
+      }
+
+      setAnalysis({
+        phase: "error",
+        error: {
+          code: "NETWORK_ERROR",
+          message: "Could not reach the analysis service. Check your connection and try again.",
+          retryable: true,
+        },
+      });
+    } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
+    }
+  }, [analysis.phase, state.prepared]);
 
   const handleSwitchMode = (mode: "upload" | "camera") => {
+    cancelOngoingAnalysis();
     setAutoStartCamera(false);
     dispatch({ type: "SET_MODE", mode });
   };
 
   const handleRetake = () => {
+    cancelOngoingAnalysis();
     setAutoStartCamera(true);
     dispatch({ type: "RETAKE_CAMERA", operationId: nextOperationId() });
+  };
+
+  const handleEditImage = () => {
+    cancelOngoingAnalysis();
+    dispatch({ type: "EDIT_PREPARED" });
+  };
+
+  const handleReplaceImage = () => {
+    cancelOngoingAnalysis();
+    dispatch({ type: "REPLACE_IMAGE" });
+  };
+
+  const scrollToSamples = () => {
+    samplesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const isInEditorOrPrepared =
     (state.status === "editing" || state.status === "processing" || state.status === "prepared") &&
     state.sourceBlob !== null &&
     state.sourceMeta !== null;
+
+  const isWideReview = state.status === "prepared" && analysis.phase === "review";
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)]">
@@ -168,7 +293,6 @@ export function ScannerClient() {
             </p>
           </div>
 
-          {/* Mode selector (shown when not actively reviewing a prepared image) */}
           {!isInEditorOrPrepared && (
             <div
               role="tablist"
@@ -207,15 +331,46 @@ export function ScannerClient() {
           )}
         </div>
 
-        {/* Main 2-column scanner workspace */}
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-          <div className="lg:col-span-8">
+        {/* Main workspace */}
+        <div
+          className={`mt-6 grid grid-cols-1 gap-6 ${
+            isWideReview ? "" : "lg:grid-cols-12 lg:items-start"
+          }`}
+        >
+          <div className={isWideReview ? "w-full" : "lg:col-span-8"}>
             {state.status === "prepared" && state.prepared ? (
-              <PreparedImageSummary
-                prepared={state.prepared}
-                onEdit={() => dispatch({ type: "EDIT_PREPARED" })}
-                onReplace={() => dispatch({ type: "REPLACE_IMAGE" })}
-              />
+              analysis.phase === "analyzing" ? (
+                <AnalyzingState
+                  prepared={state.prepared}
+                  stageLabel={analysis.stageLabel}
+                  onCancel={cancelOngoingAnalysis}
+                />
+              ) : analysis.phase === "review" ? (
+                <RecognitionReview
+                  prepared={state.prepared}
+                  recognition={analysis.recognition}
+                  onEditImage={handleEditImage}
+                  onReplaceImage={handleReplaceImage}
+                  onTrySample={() => {
+                    handleReplaceImage();
+                    requestAnimationFrame(scrollToSamples);
+                  }}
+                />
+              ) : analysis.phase === "error" ? (
+                <RecognitionError
+                  error={analysis.error}
+                  onRetry={() => void handleAnalyzeDiagram()}
+                  onEditImage={handleEditImage}
+                  onReplaceImage={handleReplaceImage}
+                />
+              ) : (
+                <PreparedImageSummary
+                  prepared={state.prepared}
+                  onAnalyze={() => void handleAnalyzeDiagram()}
+                  onEdit={handleEditImage}
+                  onReplace={handleReplaceImage}
+                />
+              )
             ) : (state.status === "editing" || state.status === "processing") &&
               state.sourceBlob &&
               state.sourceMeta ? (
@@ -232,7 +387,7 @@ export function ScannerClient() {
                 onToggleGrayscale={() => dispatch({ type: "TOGGLE_GRAYSCALE" })}
                 onRestoreOriginal={() => dispatch({ type: "RESTORE_ORIGINAL" })}
                 onPrepare={() => void handlePrepareImage()}
-                onReplace={() => dispatch({ type: "REPLACE_IMAGE" })}
+                onReplace={handleReplaceImage}
                 onRetake={handleRetake}
               />
             ) : state.mode === "camera" ? (
@@ -254,20 +409,29 @@ export function ScannerClient() {
                   })
                 }
                 onClearError={() => dispatch({ type: "CLEAR_ERROR" })}
+                onTrySample={scrollToSamples}
               />
             )}
           </div>
 
-          <div className="lg:col-span-4">
-            <ScannerTips />
-          </div>
+          {!isWideReview && (
+            <div className="lg:col-span-4">
+              <ScannerTips />
+            </div>
+          )}
         </div>
 
         {/* Original sample diagrams */}
-        <SampleSketches
-          disabled={state.status === "decoding" || state.status === "processing"}
-          onSelect={(sample) => void handleSampleSelect(sample)}
-        />
+        <div ref={samplesRef} className="scroll-mt-20">
+          <SampleSketches
+            disabled={
+              state.status === "decoding" ||
+              state.status === "processing" ||
+              analysis.phase === "analyzing"
+            }
+            onSelect={(sample) => void handleSampleSelect(sample)}
+          />
+        </div>
       </main>
     </div>
   );

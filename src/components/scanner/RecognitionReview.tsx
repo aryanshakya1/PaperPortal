@@ -1,0 +1,340 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Pencil,
+  Upload,
+} from "lucide-react";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { ParameterReviewField } from "@/components/scanner/ParameterReviewField";
+import {
+  GRAVITY_PRESETS,
+  validateProjectileParameters,
+  type ProjectileParameters,
+} from "@/lib/physics";
+import type { PreparedSketch } from "@/lib/scanner";
+import {
+  buildLabTransferQuery,
+  type NormalizedRecognition,
+  type ParameterKey,
+  type ParameterSource,
+} from "@/lib/recognition";
+
+const FIELD_ORDER: readonly ParameterKey[] = [
+  "initialVelocity",
+  "launchAngle",
+  "initialHeight",
+  "gravity",
+  "mass",
+];
+
+function formatInitialDraft(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return "";
+  return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(4)));
+}
+
+interface RecognitionReviewProps {
+  readonly prepared: PreparedSketch;
+  readonly recognition: NormalizedRecognition;
+  readonly onEditImage: () => void;
+  readonly onReplaceImage: () => void;
+  readonly onTrySample: () => void;
+}
+
+export function RecognitionReview({
+  prepared,
+  recognition,
+  onEditImage,
+  onReplaceImage,
+  onTrySample,
+}: RecognitionReviewProps) {
+  const router = useRouter();
+  const previewUrl = useMemo(() => URL.createObjectURL(prepared.blob), [prepared.blob]);
+
+  useEffect(() => {
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  const [drafts, setDrafts] = useState<Record<ParameterKey, string>>(() => ({
+    initialVelocity: formatInitialDraft(recognition.parameters.initialVelocity.value),
+    launchAngle: formatInitialDraft(recognition.parameters.launchAngle.value),
+    initialHeight: formatInitialDraft(recognition.parameters.initialHeight.value),
+    gravity: formatInitialDraft(recognition.parameters.gravity.value),
+    mass: formatInitialDraft(recognition.parameters.mass.value),
+  }));
+
+  const [sources, setSources] = useState<Record<ParameterKey, ParameterSource>>(() => ({
+    initialVelocity: recognition.parameters.initialVelocity.source,
+    launchAngle: recognition.parameters.launchAngle.source,
+    initialHeight: recognition.parameters.initialHeight.source,
+    gravity: recognition.parameters.gravity.source,
+    mass: recognition.parameters.mass.source,
+  }));
+
+  const [confirmedFields, setConfirmedFields] = useState<Partial<Record<ParameterKey, boolean>>>({});
+
+  const parsedCandidate = useMemo(() => {
+    const numOrNaN = (s: string) => (s.trim() === "" ? NaN : Number(s));
+    return {
+      initialVelocity: numOrNaN(drafts.initialVelocity),
+      launchAngle: numOrNaN(drafts.launchAngle),
+      initialHeight: numOrNaN(drafts.initialHeight),
+      gravity: numOrNaN(drafts.gravity),
+      mass: numOrNaN(drafts.mass),
+    };
+  }, [drafts]);
+
+  const validation = useMemo(
+    () => validateProjectileParameters(parsedCandidate),
+    [parsedCandidate]
+  );
+
+  const fieldErrors = useMemo(() => {
+    const map: Partial<Record<ParameterKey, string>> = {};
+    if (!validation.success) {
+      for (const err of validation.errors) {
+        map[err.field as ParameterKey] = err.message;
+      }
+    }
+    return map;
+  }, [validation]);
+
+  const hasUnconfirmed = FIELD_ORDER.some(
+    (key) => sources[key] === "uncertain" && !confirmedFields[key]
+  );
+
+  const canOpenSimulation = validation.success && !hasUnconfirmed;
+
+  const handleFieldChange = (key: ParameterKey, nextValue: string) => {
+    setDrafts((prev) => ({ ...prev, [key]: nextValue }));
+    setSources((prev) => ({ ...prev, [key]: nextValue.trim() === "" ? "missing" : "edited" }));
+    setConfirmedFields((prev) => ({ ...prev, [key]: true }));
+  };
+
+  const handleConfirmField = (key: ParameterKey) => {
+    setConfirmedFields((prev) => ({ ...prev, [key]: true }));
+    setSources((prev) => ({
+      ...prev,
+      [key]: prev[key] === "uncertain" ? "edited" : prev[key],
+    }));
+  };
+
+  const handlePresetGravity = (presetKey: "earth" | "moon" | "mars" | "jupiter") => {
+    const g = GRAVITY_PRESETS[presetKey].gravity;
+    handleFieldChange("gravity", String(g));
+  };
+
+  const handleOpenSimulation = () => {
+    if (!validation.success || hasUnconfirmed) return;
+    const params: ProjectileParameters = validation.data;
+    const query = buildLabTransferQuery(
+      params,
+      prepared.source === "sample" ? "sample" : "scan"
+    );
+    router.push(`/lab/projectile?${query}`);
+  };
+
+  // Unsupported / unrelated / ambiguous outcomes
+  if (!recognition.isSupported) {
+    const heading =
+      recognition.classification === "unrelated"
+        ? "We couldn't find a supported physics experiment."
+        : recognition.classification === "unsupported"
+        ? "This experiment isn't supported yet."
+        : "This diagram needs a clearer photo.";
+
+    return (
+      <div className="overflow-hidden rounded-[16px] border border-amber-200 bg-[var(--surface)] shadow-xs">
+        <div className="flex items-start gap-3 border-b border-amber-100 bg-amber-50/70 px-5 py-4">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+          <div>
+            <h2 className="font-[family-name:var(--font-display)] text-base font-semibold text-amber-950">
+              {heading}
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-amber-900">
+              {recognition.summary ||
+                "PaperPortal currently supports projectile motion, elevated launches, horizontal launches, vertical launches, and free fall."}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-12">
+          <div className="sm:col-span-5">
+            <div className="overflow-hidden rounded-[12px] border border-[#1E2D45] bg-[#0B1220]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={previewUrl}
+                alt="Submitted diagram"
+                className="aspect-[4/3] w-full object-contain"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between gap-4 sm:col-span-7">
+            {recognition.warnings.length > 0 && (
+              <ul className="space-y-1.5 text-xs text-[var(--text-secondary)]">
+                {recognition.warnings.map((w) => (
+                  <li key={w} className="flex gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
+                    <span>{w}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" size="sm" onClick={onReplaceImage}>
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                Try another image
+              </Button>
+              <Button variant="secondary" size="sm" onClick={onEditImage}>
+                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                Edit image
+              </Button>
+              <Button variant="ghost" size="sm" onClick={onTrySample}>
+                Try a sample
+              </Button>
+              <ButtonLink href="/lab/projectile" variant="secondary" size="sm">
+                Open manual lab
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </ButtonLink>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-[16px] border border-[var(--border)] bg-[var(--surface)] shadow-xs">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-emerald-50/50 px-5 py-3.5">
+        <div className="flex items-center gap-2.5">
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--success)]" aria-hidden="true" />
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-emerald-800">
+              Experiment recognized
+            </p>
+            <h2 className="font-[family-name:var(--font-display)] text-base font-semibold text-[var(--text-primary)]">
+              {recognition.experimentTitle}
+            </h2>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={onEditImage}>
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            Edit image
+          </Button>
+          <Button variant="ghost" size="sm" onClick={onReplaceImage}>
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            Scan another
+          </Button>
+        </div>
+      </div>
+
+      {/* Review workspace */}
+      <div className="grid grid-cols-1 gap-5 p-5 lg:grid-cols-12">
+        {/* Left: preview + summary */}
+        <div className="space-y-3 lg:col-span-5">
+          <div className="overflow-hidden rounded-[12px] border border-[#1E2D45] bg-[#0B1220]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={previewUrl}
+              alt="Recognized physics diagram"
+              className="aspect-[16/10] w-full object-contain lg:aspect-[4/3]"
+            />
+          </div>
+
+          {recognition.summary && (
+            <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+              {recognition.summary}
+            </p>
+          )}
+
+          {recognition.warnings.length > 0 && (
+            <div className="rounded-[10px] border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900">
+              <p className="font-semibold">Review notes</p>
+              <ul className="mt-1 space-y-1">
+                {recognition.warnings.map((warning) => (
+                  <li key={warning}>• {warning}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Quick gravity preset chips */}
+          <div>
+            <p className="mb-1.5 text-[11px] font-medium text-[var(--text-secondary)]">
+              Quick gravity presets
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {(["earth", "moon", "mars", "jupiter"] as const).map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => handlePresetGravity(preset)}
+                  className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-blue-300 hover:bg-[var(--accent-soft)]"
+                >
+                  {GRAVITY_PRESETS[preset].name} ({GRAVITY_PRESETS[preset].gravity})
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right: editable scientific parameters */}
+        <div className="flex flex-col gap-3 lg:col-span-7">
+          {FIELD_ORDER.map((key) => {
+            const param = recognition.parameters[key];
+            const issue =
+              fieldErrors[key] ??
+              (sources[key] === "uncertain" && !confirmedFields[key]
+                ? param.issue
+                : null);
+
+            return (
+              <ParameterReviewField
+                key={key}
+                fieldKey={key}
+                label={param.label}
+                unit={param.targetUnit}
+                draftValue={drafts[key]}
+                source={sources[key]}
+                note={param.note}
+                issue={issue}
+                confirmed={Boolean(confirmedFields[key])}
+                needsConfirmation={sources[key] === "uncertain"}
+                onChange={(val) => handleFieldChange(key, val)}
+                onConfirm={() => handleConfirmField(key)}
+              />
+            );
+          })}
+
+          <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-[var(--text-secondary)]">
+              {canOpenSimulation
+                ? "Parameters are validated and ready to simulate."
+                : "Resolve or confirm highlighted fields to open the simulation."}
+            </p>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={handleOpenSimulation}
+              disabled={!canOpenSimulation}
+              className="shrink-0"
+            >
+              Open simulation
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -15,8 +15,9 @@ const steps = [
     title: "Recognize the physics.",
     description:
       "A multimodal AI model will identify supported diagrams and extract physical parameters for you to review and confirm.",
-    availability: "Coming soon",
+    availability: "AI recognition live",
     icon: ScanLine,
+    live: true,
   },
   {
     number: "03",
@@ -47,7 +48,7 @@ export function HowItWorks() {
             </p>
           </div>
           <p className="text-xs font-medium text-[var(--text-secondary)]">
-            AI diagram recognition coming soon
+            Powered by Google Gemini &amp; deterministic physics
           </p>
         </div>
 

@@ -16,7 +16,7 @@ export function SampleSketches({ disabled = false, onSelect }: SampleSketchesPro
           Try a sample sketch
         </h2>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Load an original notebook diagram through the exact same local editor and preparation pipeline.
+          Don&apos;t have a sketch handy? Choose an example and start experimenting.
         </p>
       </div>
 

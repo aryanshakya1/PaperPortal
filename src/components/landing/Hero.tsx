@@ -27,8 +27,9 @@ export function Hero() {
           </h1>
 
           <p className="mt-4 max-w-[46ch] text-[15px] leading-relaxed text-[var(--text-secondary)] sm:text-base">
-            Explore the physics behind familiar diagrams. Adjust variables, test
-            ideas and see how motion changes in real time.
+            Draw a physics experiment on paper. Snap a photo and watch it become
+            an interactive simulation with real equations, live measurements and
+            adjustable variables.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">

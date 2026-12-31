@@ -11,6 +11,7 @@ interface UploadDropzoneProps {
   readonly onFileSelect: (file: File) => void;
   readonly onMultipleFilesError: () => void;
   readonly onClearError: () => void;
+  readonly onTrySample?: () => void;
 }
 
 export function UploadDropzone({
@@ -19,6 +20,7 @@ export function UploadDropzone({
   onFileSelect,
   onMultipleFilesError,
   onClearError,
+  onTrySample,
 }: UploadDropzoneProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -99,7 +101,7 @@ export function UploadDropzone({
           Supports JPEG, PNG, or WebP images up to 10 MB (200×200 px minimum).
         </p>
 
-        <div className="mt-5">
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
           <Button
             variant="primary"
             size="md"
@@ -109,9 +111,19 @@ export function UploadDropzone({
             <Upload className="h-4 w-4" aria-hidden="true" />
             Browse files
           </Button>
+          {onTrySample && (
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={onTrySample}
+              disabled={isDecoding}
+            >
+              Try a sample sketch
+            </Button>
+          )}
         </div>
 
-        <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+        <p className="mt-4 hidden items-center gap-1.5 text-xs text-[var(--text-secondary)] sm:inline-flex">
           <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
           Paste an image with Ctrl+V or Command+V
         </p>
